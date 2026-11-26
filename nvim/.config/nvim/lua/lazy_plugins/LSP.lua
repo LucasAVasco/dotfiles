@@ -33,6 +33,9 @@ return {
 		},
 
 		config = function()
+			-- Lsp servers to automatically install
+			MYPLUGFUNC.ensure_mason_package_installed('ltex-ls-plus')
+
 			-- Enable codelens
 			vim.lsp.codelens.enable(true)
 
