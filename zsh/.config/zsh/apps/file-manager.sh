@@ -4,7 +4,13 @@
 #
 # $@: Arguments to pass to file manager.
 default_term_file_manager_cd() {
-	local chosen="$(command vifm --choose-dir - "$@")"
+	# Choose a directory
+	cwd_file="$(mktempdir --tmpdir "vimf-choose-dir-$USER" cwd-XXXXXXX)"
+	command vifm --choose-dir "$cwd_file" "$@" < /dev/tty >/dev/tty
+	chosen="$(cat $cwd_file)"
+	rm "$cwd_file"
+
+	# Validation
 	if [[ -z "$chosen" ]]; then
 		echo "Chosen directory empty" >&2
 		return 1
@@ -13,5 +19,6 @@ default_term_file_manager_cd() {
 		return 1
 	fi
 
+	# Change to the chosen directory
 	cd "$chosen"
 }
