@@ -1,0 +1,7 @@
+{
+	"Source a internal dotfiles library": {
+		"prefix": ["source-dotfiles-lib"],
+		"description": "Source a internal dotfiles library at ~/.local/lib/dotfiles/bash/",
+		"body": ["source ~/.local/lib/dotfiles/bash"]
+	}
+}

@@ -28,6 +28,12 @@
 			},
 			{
 				"language": [
+					"sh"
+				],
+				"path": "./shell/lib.json"
+			},
+			{
+				"language": [
 					"make"
 				],
 				"path": "./make/targets.json"
