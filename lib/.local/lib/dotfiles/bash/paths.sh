@@ -89,6 +89,8 @@ paths_is_directory() {
 # Check if the provided path is absolute.
 #
 # $1: path.
+#
+# Outputs 'y' or 'n'
 paths_is_abs() {
 	if [[ "$1" == /* ]]; then
 		echo -n y
