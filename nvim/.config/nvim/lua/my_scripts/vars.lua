@@ -77,3 +77,9 @@ MYVAR.formatter = {
 	---@type string[]
 	disabled_filetypes = {},
 }
+
+MYLSPVAR = {
+	ltex_plus = {
+		language = 'en-US',
+	},
+}
