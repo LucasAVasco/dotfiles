@@ -36,6 +36,7 @@ lefthook-local.jsonc
 lefthook-local.toml
 lefthook-local.yaml
 lefthook-local.yml
+actqemu-local.yaml
 
 
 # Sometimes I user a backup script that saves the files as a '.zip' file. Ignore this files
