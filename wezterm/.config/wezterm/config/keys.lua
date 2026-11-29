@@ -195,6 +195,17 @@ keys = {
 		mods = LEADER,
 		action = action.QuickSelect,
 	},
+	-- Quick open
+	{
+		key = 'g',
+		mods = LEADER,
+		name = 'g_sequence',
+		timeout_milliseconds = 1000,
+		action = action.ActivateKeyTable({
+			name = 'g_sequence',
+			timeout_milliseconds = 1000,
+		}),
+	},
 	-- Copy Unicode character to clipboard
 	{
 		key = 'u',
@@ -322,10 +333,95 @@ for i, key in pairs(tab_indexes) do
 	})
 end
 
+-- g_sequence {{{
+
+local g_sequence = {
+	{
+		key = 'x',
+		action = action.QuickSelectArgs({
+			label = 'quick open',
+			action = wezterm.action_callback(function(window, pane)
+				local selection = window:get_selection_text_for_pane(pane)
+				wezterm.open_with(selection)
+			end),
+		}),
+	},
+	{
+		key = 'h',
+		action = wezterm.action_callback(function(window, pane)
+			local escapes = pane:get_lines_as_escapes(pane:get_dimensions().scrollback_rows)
+
+			-- Rejoin soft-wrapped lines before parsing OSC-8 sequences
+			escapes = escapes:gsub('\r?\n', '')
+
+			local items = {}
+			local seen = {}
+			local max_width = 0
+
+			for url, text in escapes:gmatch('\x1b%]8;[^;\x07\x1b]*;([^\x07\x1b]+)[\x07\x1b]\\?(.-)\x1b%]8;;[\x07\x1b]\\?') do
+				---@cast url string
+				---@cast text string
+
+				local clean_text = text
+					:gsub('\x1b%[[0-9:;?]*[ -/]*[@-~]', '') -- All CSI sequences (including colon-separated RGB colors)
+					:gsub('\x1b[()%*%+][0-9A-Za-z]', '') -- Character set sequences like \x1b(B
+					:gsub('\x1b.', '') -- Any remaining 2-byte ESC sequences
+					:gsub('[\r\n\t]+', ' ') -- Flatten any remaining newlines or tabs
+					:gsub('^%s*(.-)%s*$', '%1') -- Trim leading/trailing whitespace
+
+				if clean_text == '' then
+					clean_text = url
+				end
+
+				if not seen[clean_text] then
+					seen[clean_text] = true
+					local width = wezterm.column_width(clean_text)
+					if width > max_width then
+						max_width = width
+					end
+					table.insert(items, { text = clean_text, url = url, width = width })
+				end
+			end
+
+			if #items == 0 then
+				window:toast_notification('WezTerm', 'Nenhum link OSC-8 encontrado no painel.', nil, 3000)
+				return
+			end
+
+			local tmpfile = os.tmpname()
+			local f = io.open(tmpfile, 'w')
+			if f then
+				for _, item in ipairs(items) do
+					local padding = string.rep(' ', (max_width - item.width) + 4)
+					f:write(string.format('%s%s\t%s\n', item.text, padding, item.url))
+				end
+				f:close()
+			end
+
+			pane:split({
+				direction = 'Bottom',
+				size = 0.8,
+				args = {
+					'sh',
+					'-c',
+					string.format(
+						[[cat "%s" | fzf --delimiter='\t' --with-nth=1,2 --prompt="Hyprlink > " | cut -f2 | xargs -r default_open; rm -f "%s"]],
+						tmpfile,
+						tmpfile
+					),
+				},
+			})
+		end),
+	},
+}
+
+-- }}}
+
 --- Key tables {{{
 
 ---@type table<string, KeyBind[]>
 local key_tables = {
+	g_sequence = g_sequence,
 	resize_pane = {
 		{ key = 'Escape', mods = NONE, action = 'PopKeyTable' },
 	},
