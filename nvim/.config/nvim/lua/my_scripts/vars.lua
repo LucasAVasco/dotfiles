@@ -43,6 +43,10 @@ MYVAR.utilities_ft = {
 	'dapui_scopes',
 	'dapui_stacks',
 	'dapui_watches',
+
+	-- dbms-ui.nvim
+	'dbms-ui-results',
+	'dbms-ui-explorer',
 }
 
 ---You can use this global variable to disable some LSP servers. Add their names (same used by `lspconfig`) to this list before the
