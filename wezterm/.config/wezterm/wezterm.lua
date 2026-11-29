@@ -87,5 +87,13 @@ config.status_update_interval = 1000 -- update sticky bar delay (milliseconds)
 config.tab_max_width = 20
 config.use_fancy_tab_bar = false
 config.tab_bar_style = require('config.new-tab-button')
+config.quick_select_patterns = {
+	-- Matches any valid URI scheme (http, https, ftp, sftp, file, ssh, git, etc.)
+	-- Excludes trailing punctuation like ), ], >, ", ', or .
+	'[a-zA-Z][a-zA-Z0-9+.-]*://[^\\s\\)\\]\\>"\']+(?<![.,;:!?])',
+
+	-- Matches visible file paths with optional line/column numbers
+	'[\\w\\-./]+\\.[a-zA-Z0-9]+(?::\\d+)*',
+}
 
 return config
