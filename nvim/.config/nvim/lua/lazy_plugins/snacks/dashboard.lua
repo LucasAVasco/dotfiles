@@ -68,7 +68,7 @@ return {
 			{ icon = ' ', key = 'g', desc = 'Git UI', action = ':Git | only' },
 			{ icon = ' ', key = 'D', desc = 'Diff view', action = ':DiffviewOpen' },
 			{ icon = ' ', key = 'G', desc = 'Lazy Git', action = ':Lazygit' },
-			{ icon = '󰆼 ', key = 'd', desc = 'Database UI', action = ':ene | DBUI' },
+			{ icon = '󰆼 ', key = 'd', desc = 'Database UI', action = ':ene | Dbms explorer' },
 			{ icon = '󱃆 ', key = 'p', desc = 'List NOPUSH comments', action = ':TodoTelescope keywords=NOPUSH' },
 			{ icon = '󱃆 ', key = 'P', desc = 'List temp prints', action = ':TempPrint telescope directory' },
 			{ icon = ' ', key = 's', desc = 'Restore Session', section = 'session' },
