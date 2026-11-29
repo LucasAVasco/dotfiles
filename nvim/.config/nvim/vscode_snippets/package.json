@@ -70,6 +70,12 @@
 			},
 			{
 				"language": [
+					"yaml.github"
+				],
+				"path": "./yaml.github/actqemu.json"
+			},
+			{
+				"language": [
 					"yaml"
 				],
 				"path": "./kube/labels.json"

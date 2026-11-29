@@ -1,0 +1,13 @@
+{
+	"Only run a job or step if running in ActQemu": {
+		"prefix": "if-actqemu",
+		"description": "Only run a job or step if running with ActQemu",
+		"body": ["if: ${{ vars.ACTQEMU == 'true' }}"]
+	},
+
+	"Do not run a job or step if running in ActQemu": {
+		"prefix": "if-not-actqemu",
+		"description": "Do not run a job or step if running with ActQemu",
+		"body": ["if: ${{ vars.ACTQEMU != 'true' }}"]
+	}
+}
