@@ -31,4 +31,33 @@ MYFUNC.array_concat(helmfile_schema, {
 	'**/helmfile.d/**/*.y[a]ml.gotmpl',
 })
 
+-- Local JSON schemas
+
+local function override_with_local_json_schema(path, patterns)
+	path = vim.fn.expand(path)
+	if vim.fn.filereadable(path) == 1 then
+		schemas[path] = patterns
+	end
+end
+
+override_with_local_json_schema('~/Repositories/falcula/json-schemas/project.schema.json', {
+	'falcula.yaml',
+	'falcula.local.yaml',
+	'falcula.yml',
+	'falcula.local.yml',
+})
+
+override_with_local_json_schema('~/Repositories/falcula/json-schemas/config.schema.json', {
+	'**/.config/falcula/config.yaml',
+})
+
+override_with_local_json_schema('~/Repositories/falcula/json-schemas/theme.schema.json', {
+	'**/.config/falcula/themes/*.yaml',
+})
+
+override_with_local_json_schema('~/Repositories/actqemu/json-schemas/actqemu.schema.json', {
+	'actqemu.yaml',
+	'actqemu-local.yaml',
+})
+
 return schemas
