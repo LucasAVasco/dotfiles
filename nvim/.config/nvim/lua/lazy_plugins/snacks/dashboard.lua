@@ -7,20 +7,17 @@ return {
 	enabled = MYVAR.not_in_vscode,
 
 	sections = {
-		{ section = 'header' },
-		{
-			pane = 2,
-			section = 'terminal',
-			cmd = 'shell-color-script -e fade',
-			height = 5,
-			padding = 1,
-		},
-
-		-- Second section
 		{
 			gap = 1,
 			padding = 1,
 			section = 'keys',
+			title = '', -- Add a blank line at the top of the keys section
+		},
+
+		-- Right pane
+		{
+			section = 'header',
+			pane = 2,
 		},
 		{
 			icon = ' ',
@@ -52,9 +49,10 @@ return {
 				return require('snacks').git.get_root() ~= nil
 			end,
 		},
-
-		-- Last section
-		{ section = 'startup' },
+		{
+			section = 'startup',
+			pane = 2,
+		},
 	},
 
 	preset = {
