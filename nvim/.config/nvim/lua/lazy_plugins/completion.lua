@@ -313,7 +313,8 @@ return {
 								elseif buffer_file_type == 'gitcommit' then
 									-- Use the git repository root directory when editing the '.git/COMMIT_EDITMSG' file
 
-									base_dir = vim.fn.fnamemodify(base_dir, ':h')
+									local obj = vim.system({ 'git', 'rev-parse', '--show-toplevel' }, { text = true }):wait()
+									base_dir = obj.stdout:gsub('\n', '')
 								elseif buffer_file_type == 'yaml' then
 									-- Use the root directory of the GitHub workflow
 
