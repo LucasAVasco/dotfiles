@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+#
+# List only Git commits that contain binary files.
+# Defaults to searching all branches and all commits if no options are provided.
+
+source ~/.local/lib/dotfiles/bash/strict.sh
+
+source ~/.local/lib/dotfiles/bash/help.sh
+
+help_handle n "$@" <<EOF
+	Usage: $(basename "$0") [OPTIONS] [BRANCH...]
+
+	List only Git commits that contain binary files.
+	Defaults to searching all branches and all commits if no options are provided.
+
+	Options:
+	  -s, --start <commit>   Start commit (exclusive, like <start>..<end>)
+	  -e, --end <commit>     End commit (inclusive, defaults to HEAD if --start is set)
+	  -b, --branch <name>    Branch to search (can be passed multiple times)
+	  -f, --fail             Exit with an error (status 1) if any binary files are found
+	  -n, --notify           Send a desktop notification with all binary files found
+	  -h, --help             Show this help message
+
+	Examples:
+	  $(basename "$0")                                    # All commits across all branches
+	  $(basename "$0") -b main -b develop                 # All commits on main and develop
+	  $(basename "$0") -s abc1234 -e def5678              # Commits between abc1234 and def5678
+	  $(basename "$0") -s HEAD~20                         # Last 20 commits on current HEAD
+	  $(basename "$0") -s v1.0.0 -e v2.0.0 -b release     # Range on a specific branch
+	  $(basename "$0") -f -n                              # Fail and send notification if binaries exist
+EOF
+
+start_commit=""
+end_commit=""
+branches=()
+fail_on_binary=false
+send_notify=false
+
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+	-s|--start)
+		start_commit="$2"
+		shift 2
+		;;
+
+	-e|--end)
+		end_commit="$2"
+		shift 2
+		;;
+
+	-b|--branch)
+		branches+=("$2")
+		shift 2
+		;;
+
+	-f|--fail)
+		fail_on_binary=true
+		shift
+		;;
+
+	-n|--notify)
+		send_notify=true
+		shift
+		;;
+
+	-h|--help)
+		usage
+		exit 0
+		;;
+
+	-*)
+		echo "Unknown option: $1" >&2
+		usage
+		exit 1
+		;;
+
+	*)
+		branches+=("$1")
+		shift
+		;;
+	esac
+done
+
+# Ensure we are inside a Git repository
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+	echo "Error: Not inside a Git repository." >&2
+	exit 1
+fi
+
+git_args=(log --numstat --format="COMMIT:%h %ad %an - %s" --date=short)
+
+# Handle commit range vs branch selection
+if [[ -n "$start_commit" && -n "$end_commit" ]]; then
+	git_args+=("${start_commit}..${end_commit}")
+elif [[ -n "$start_commit" ]]; then
+	git_args+=("${start_commit}..HEAD")
+elif [[ -n "$end_commit" ]]; then
+	git_args+=("$end_commit")
+elif [[ ${#branches[@]} -eq 0 ]]; then
+	git_args+=(--all)
+fi
+
+# Append specific branches if provided
+if [[ ${#branches[@]} -gt 0 ]]; then
+	git_args+=("${branches[@]}")
+fi
+
+found_binary=false
+collected_lines=()
+
+# Stream output line-by-line via process substitution (avoids subshell variable loss)
+while IFS= read -r line; do
+	found_binary=true
+	printf '%s\n' "$line"
+
+	if [[ "$send_notify" == true ]]; then
+		collected_lines+=("$line")
+	fi
+done < <(
+	git "${git_args[@]}" | awk '
+		/^COMMIT:/ {
+			commit = substr($0, 8)
+			printed = 0
+			next
+		}
+		/^-\t-/ {
+			if (!printed) {
+				print "\033[1;33m" commit "\033[0m"
+				printed = 1
+			}
+			sub(/^-\t-\t/, "  [BIN] ")
+			print
+			fflush()
+		}
+	'
+)
+
+if [[ "$found_binary" == true ]]; then
+	if [[ "$send_notify" == true ]]; then
+		if command -v notify-send >/dev/null 2>&1; then
+			clean_output=$(printf '%s\n' "${collected_lines[@]}" | sed 's/\x1b\[[0-9;]*m//g')
+			repo_name=$(basename "$(git rev-parse --show-toplevel)")
+			urgency="normal"
+			if [[ "$fail_on_binary" == true ]]; then
+				urgency="critical"
+			fi
+
+			notify-send -u "$urgency" "Binary files found in $repo_name" "$clean_output"
+		else
+			echo "Warning: notify-send not found; skipping notification." >&2
+		fi
+	fi
+
+	if [[ "$fail_on_binary" == true ]]; then
+		exit 1
+	fi
+fi
