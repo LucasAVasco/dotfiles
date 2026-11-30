@@ -172,6 +172,27 @@ Singleton {
         return Qt.formatDateTime(new Date(timestampMs), "MMM d, HH:mm");
     }
 
+    function formatBody(rawBody) {
+        if (!rawBody || rawBody.length === 0)
+            return "";
+
+        // Normalize CRLF / CR to LF
+        let normalized = String(rawBody).replace(/\r\n?/g, "\n");
+
+        // Avoid double line breaks when markup already has <br> followed by a newline
+        normalized = normalized.replace(/(<br\s*\/?>)[ \t]*\n/gi, "$1");
+
+        // Split markup tags from text so newlines inside tags (e.g. multi-line <a\nhref="...">) stay intact
+        let tagPattern = /(<\/?[A-Za-z][A-Za-z0-9:-]*(?:\s[^>]*)?>)/g;
+        let parts = normalized.split(tagPattern);
+        for (let i = 0; i < parts.length; i++) {
+            if (i % 2 === 0) {
+                parts[i] = parts[i].replace(/\n/g, "<br>");
+            }
+        }
+        return parts.join("");
+    }
+
     function _findIndexByEntryId(model, entryId) {
         for (let i = 0; i < model.count; i++) {
             if (model.get(i).entryId === entryId)

@@ -191,7 +191,7 @@ ModalDialog {
             Text {
                 visible: root.entry && root.entry.body.length > 0
                 Layout.fillWidth: true
-                text: root.entry ? root.entry.body : ""
+                text: root.entry ? NotificationStore.formatBody(root.entry.body) : ""
                 textFormat: Text.StyledText
                 font.family: Theme.fontSans
                 font.pixelSize: Theme.fontMd

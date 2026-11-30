@@ -312,7 +312,7 @@ ClippingRectangle {
                     Text {
                         visible: root.body.length > 0
                         Layout.fillWidth: true
-                        text: root.body
+                        text: NotificationStore.formatBody(root.body)
                         textFormat: Text.StyledText
                         font.family: Theme.fontSans
                         font.pixelSize: Theme.fontSm
