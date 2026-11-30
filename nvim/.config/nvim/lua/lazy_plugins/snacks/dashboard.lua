@@ -71,6 +71,7 @@ return {
 			{ icon = '󰆼 ', key = 'd', desc = 'Database UI', action = ':ene | Dbms explorer' },
 			{ icon = '󱃆 ', key = 'p', desc = 'List NOPUSH comments', action = ':TodoTelescope keywords=NOPUSH' },
 			{ icon = '󱃆 ', key = 'P', desc = 'List temp prints', action = ':TempPrint telescope directory' },
+			{ icon = ' ', key = 'T', desc = 'List TODO comments', action = ':TodoTelescope' },
 			{ icon = ' ', key = 's', desc = 'Restore Session', section = 'session' },
 			{ icon = ' ', key = 'k', desc = 'Check key maps', action = ':Lazy load all | checkhealth which-key' },
 			{ icon = '󰸟 ', key = 'h', desc = 'Healthchecks', action = ':Lazy load all | checkhealth' },
