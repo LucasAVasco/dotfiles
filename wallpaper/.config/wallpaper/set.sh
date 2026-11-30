@@ -128,6 +128,14 @@ mkdir -p "$wallpaper_dir"
 ln -sf "$next_wallpaper_path" "$wallpaper_path"
 
 # Custom command that depends on the desktop
+if [[ -z "$CUSTOM_DESKTOP_SET_WALLPAPER_COMMAND" ]]; then
+	source ~/.local/lib/dotfiles/bash/linux/session.sh
+
+	if [[ "$(linux_session_get_type)" == "x11" ]]; then
+		CUSTOM_DESKTOP_SET_WALLPAPER_COMMAND=~/.config/wallpaper/update-x11-wallpapaer.sh
+	fi
+fi
+
 if [[ -n "$CUSTOM_DESKTOP_SET_WALLPAPER_COMMAND" ]]; then
 	eval "$CUSTOM_DESKTOP_SET_WALLPAPER_COMMAND"
 fi
