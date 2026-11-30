@@ -11,6 +11,8 @@ cd "$current_dir"
 
 ./start-status-bar.sh &
 
+./wallpaper.sh &
+
 ./compositor.sh &
 
 ./screen-locker.sh &
