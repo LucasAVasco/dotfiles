@@ -15,14 +15,6 @@ else
 	pkill -u "$UID" -USR1 -x sxhkd
 fi
 
-# Programs that can be initialized more than once (does not cause and error)
-
-nitrogen --restore &
-kdeconnect-indicator &
-nm-applet &
-ibus-daemon --daemonize --xim
-pulseaudio --start &
-
 # Bspwm window management configurations
 
 bspc config split_ratio          0.50
