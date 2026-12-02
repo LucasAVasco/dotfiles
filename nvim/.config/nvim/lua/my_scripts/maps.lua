@@ -199,6 +199,26 @@ vim.keymap.set({ 'n', 'v', 'i' }, '<A-b>', function()
 	run_with_simplified_keyword('b')
 end, get_default_opt('Backward to a simplified word'))
 
+-- Move to diagnostic
+
+---Create a callback function to jump to a diagnostic.
+---@param count integer of diagnostic to move by.
+---@param severity vim.diagnostic.Severity Only jump t diagnostics of this severity.
+---@return function
+local function get_diagnostic_callback(count, severity)
+	return function()
+		vim.diagnostic.jump({
+			count = count,
+			severity = severity,
+		})
+	end
+end
+
+vim.keymap.set('n', '[w', get_diagnostic_callback(-1, vim.diagnostic.severity.WARN), get_default_opt('Jump to previous warning'))
+vim.keymap.set('n', ']w', get_diagnostic_callback(1, vim.diagnostic.severity.WARN), get_default_opt('Jump to next warning'))
+vim.keymap.set('n', '[e', get_diagnostic_callback(-1, vim.diagnostic.severity.ERROR), get_default_opt('Jump to previous error'))
+vim.keymap.set('n', ']e', get_diagnostic_callback(1, vim.diagnostic.severity.ERROR), get_default_opt('Jump to next error'))
+
 -- Fast repeat the macro saved in the 'q' register
 vim.keymap.set({ 'n', 'v' }, '<A-.>', '@q', get_default_opt('Repeat macro "q"'))
 vim.keymap.set('n', '<leader>.', ':let @q=@', get_default_opt('Copy a register content to "q" register'))
