@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#
+# Copies files while respecting .gitignore rules.
+
+source ~/.local/lib/dotfiles/bash/help.sh
+
+help_handle y "$@" <<EOF
+	Copies files while respecting .gitignore rules.
+
+	Usage: cp-git <sources...> <dest>
+
+	This script uses rsync, so arguments follow rsync syntax
+	rather than cp syntax.
+
+	Rsync help:
+
+	@help-eval: rsync --help
+EOF
+
+if (( $# < 2 )); then
+	printf 'Usage: cp-git <sources...> <dest>\n' >&2
+	exit 2
+fi
+
+exec rsync -av --filter=':- .gitignore' "$@"
