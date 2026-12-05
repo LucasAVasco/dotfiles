@@ -21,6 +21,32 @@ alias cp='cp -i'
 alias less='/bin/less --RAW-CONTROL-CHARS --clear-screen --quit-if-one-screen --chop-long-lines'
 alias rlwrap='rlwrap --complete-filenames --case-insensitive'
 
+# Automation aliases
+t-cd() {
+	if (( "$#" == 0 )); then
+		echo 'Incorrect number of arguments, expected at least one' >&2
+		return 1
+	fi
+
+	# List of folders to create
+	local -a folders=()
+	for folder in "$@"; do
+		folders+=("$folder/")
+	done
+
+	# Creates the folders
+	t "${folders[@]}"
+
+	# Changes directory to the created folder, or open new terminals in each one if multiple are provided
+	if (( "${#folders}" == 1)); then
+		cd "${folders[1]}"
+	else
+		for folder in "${folders[@]}"; do
+			default_term --cwd "$folder"
+		done
+	fi
+}
+
 # Git aliases
 
 # This alias is created by 'Oh My Zsh', but I also want it outside of the plugin (make it available to users that can not install external
