@@ -8,4 +8,11 @@
 # * bash
 # * kitty
 
-exec wezterm start --always-new-process --cwd "$PWD" -- "$@"
+if [[ "${1:-}" == "--cwd" ]]; then
+	cwd="$2"
+	shift 2
+else
+	cwd="$PWD"
+fi
+
+exec wezterm start --always-new-process --cwd "$cwd" -- "$@"
