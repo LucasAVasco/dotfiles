@@ -12,6 +12,6 @@ case "$1" in
 		;;
 
 	r)
-		install_uv_remove_tool 'marker-pdf[full]'
+		install_uv_remove_tool 'marker-pdf'
 		;;
 esac
