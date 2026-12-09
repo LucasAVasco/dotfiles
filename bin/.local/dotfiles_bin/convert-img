@@ -1,55 +1,122 @@
-#!/bin/bash
+#!/usr/bin/env bash
 #
-# Simple script to convert several images from on format to another.
+# Convert one or more images to another format.
 #
 # Dependencies: ImageMagick
 
-set -e
+source ~/.local/lib/dotfiles/bash/strict.sh
 
 source ~/.local/lib/dotfiles/bash/help.sh
+source ~/.local/lib/dotfiles/bash/log.sh
 
 help_handle y "$@" <<EOF
-	Converts several images from one format to another. The formats must be supported by ImageMagick
+	Converts one or more images from one format to another.
+	The target format must be supported by ImageMagick.
 
 	Usage:
-		img-convert -f <new-format> [files...]
+		img-convert -f <format> [-o <output>] [files...]
 
 	Flags:
-	-f, --format   <new-format> The new format. Must be the same name of the extension of the new format (example: png, jpg, etc.)
+		-f, --format <format>
+			Target image format (e.g. png, jpg, webp).
+
+		-o, --output <path>
+			Output path. When converting multiple images, this
+			must be a directory. When converting a single image,
+			this can be a file path.
+
+		-h, --help
+			Show this help message.
 
 	Examples:
-		img-convert -f png *.jpg # Converts all .jpg files to .png
+		img-convert -f png image.jpg
+			Converts image.jpg to image.png.
+
+		img-convert -f png *.jpg
+			Converts all JPG images to PNG in their original directories.
+
+		img-convert -f webp -o ./converted *.jpg
+			Converts all JPG images into the ./converted directory.
+
+		img-convert -f png -o output.png image.jpg
+			Converts image.jpg to output.png.
 EOF
 
-# Parses arguments
-if [[ "$1" != "-f" && "$1" != "--format" ]]; then
-	echo "Usage: img-convert [-f|--format] <format> [files...]"
-	exit 1
+# Parse arguments
+format=''
+output=''
+
+while (( $# > 0 )); do
+	case "$1" in
+		-f | --format)
+			if (( $# < 2 )) || [[ "$2" == -* ]]; then
+				echo "Missing value for $1" >&2
+				exit 2
+			fi
+			format="$2"
+			shift 2
+			;;
+
+		-o | --output)
+			if (( $# < 2 )) || [[ "$2" == -* ]]; then
+				echo "Missing value for $1" >&2
+				exit 2
+			fi
+			output="$2"
+			shift 2
+			;;
+
+		-*)
+			echo "Unknown option: $1" >&2
+			exit 2
+			;;
+
+		*)
+			break
+			;;
+	esac
+done
+
+# Validate arguments
+if [[ -z "$format" ]]; then
+	echo "Format must be provided using -f or --format." >&2
+	exit 2
 fi
 
-shift
-format="$1"
-shift
+if (( $# == 0 )); then
+	echo "At least one input file must be provided." >&2
+	exit 2
+fi
 
-# Converts a video to a given format.
-#
-# $1: Source file.
-# $2: Destination format.
-convert_video_to_format() {
-	local source_file="$1"
-	local extension="$2"
+if [[ -n "$output" ]] && (( $# > 1 )) && [[ ! -d "$output" ]]; then
+	echo "Output must be an existing directory when converting multiple files: $output" >&2
+	exit 2
+fi
 
-	# File properties
-	local stem="$(basename $source_file | cut -d '.' -f 1)" # `basename` gets only the file name. `cut` removes the extension
-	local dirname="$(dirname $source_file)"
-	local dest_file="${dirname}/${stem}.${extension}"
-
-	# Conversion
-	echo "Converting '$source_file' to '$dest_file'"
-	magick "$source_file" "$dest_file" && echo "Done!"
-}
-
-
+# Convert images
 for source_file in "$@"; do
-	convert_video_to_format "$source_file" "$format"
+	if [[ ! -f "$source_file" ]]; then
+		echo "File not found: $source_file" >&2
+		exit 1
+	fi
+
+	# Extract filename and directory
+	filename="$(basename "$source_file")"
+	dirname="$(dirname "$source_file")"
+	stem="${filename%.*}"
+
+	# Determine destination
+	if [[ -n "$output" ]]; then
+		if (( $# == 1 )); then
+			dest_file="$output"
+		else
+			dest_file="${output}/${stem}.${format}"
+		fi
+	else
+		dest_file="${dirname}/${stem}.${format}"
+	fi
+
+	log_info "Converting '$source_file' to '$dest_file'..."
+	magick "$source_file" "$dest_file"
+	log_info "Done!"
 done
