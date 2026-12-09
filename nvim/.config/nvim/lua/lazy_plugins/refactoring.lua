@@ -14,15 +14,19 @@ return {
 	---@type TempPrint.UserOptions
 	opts = {
 		is_neovim_lua = function(buffer)
+			-- Checking if the user is edition a Neovim plugin inside the development folder
+
+			local buffer_path = vim.api.nvim_buf_get_name(buffer)
+			if vim.startswith(buffer_path, MYPATHS.dev) then
+				return true
+			end
+
 			-- Checks if the user is editing a project configuration file (any Lua file inside the project folder)
 
 			local api_project = require('project_runtime_dirs.api.project')
 			local project_config_dir = api_project.get_project_configuration_directory()
-			if project_config_dir then
-				local buffer_path = vim.api.nvim_buf_get_name(buffer)
-				if vim.startswith(buffer_path, project_config_dir) then
-					return true
-				end
+			if project_config_dir and vim.startswith(buffer_path, project_config_dir) then
+				return true
 			end
 
 			-- Checks if the user is editing a Lua file inside any Neovim configuration file
