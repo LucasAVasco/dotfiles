@@ -40,6 +40,12 @@ help_handle y "$@" <<EOF
 
 		img-convert -f png -o output.png image.jpg
 			Converts image.jpg to output.png.
+
+		img-convert -f tex-math -o output.tex image.jpg
+			Converts image.jpg to a latex formula.
+
+		img-convert -f md -o output.md image.jpg
+			Converts image.jpg to a output.md.
 EOF
 
 # Parse arguments
@@ -55,6 +61,10 @@ while (( $# > 0 )); do
 			fi
 			format="$2"
 			shift 2
+
+			if [[ "$format" == "markdown" ]]; then
+				format='md'
+			fi
 			;;
 
 		-o | --output)
@@ -105,18 +115,50 @@ for source_file in "$@"; do
 	dirname="$(dirname "$source_file")"
 	stem="${filename%.*}"
 
+	# Destination extension
+	case "$format" in
+		tex-math)
+			extension='tex'
+			;;
+
+		chunks)
+			extension='chunks.json'
+			;;
+
+		*)
+			extension="$format"
+			;;
+	esac
+
 	# Determine destination
 	if [[ -n "$output" ]]; then
 		if (( $# == 1 )); then
 			dest_file="$output"
 		else
-			dest_file="${output}/${stem}.${format}"
+			dest_file="${output}/${stem}.${extension}"
 		fi
 	else
-		dest_file="${dirname}/${stem}.${format}"
+		dest_file="${dirname}/${stem}.${extension}"
 	fi
 
 	log_info "Converting '$source_file' to '$dest_file'..."
-	magick "$source_file" "$dest_file"
+	case "$format" in
+		tex-math)
+			result="$(pix2tex "$source_file")"
+			printf '\[ %s \]' "${result#*: }" > "$dest_file"
+			;;
+
+		html | json | chunks)
+			marker_single --output_format "$format" --stdout --mode accurate "$source_file" > "$dest_file"
+			;;
+
+		md)
+			marker_single --output_format markdown --stdout --mode accurate "$source_file" > "$dest_file"
+			;;
+
+		*)
+			magick "$source_file" "$dest_file"
+			;;
+	esac
 	log_info "Done!"
 done
