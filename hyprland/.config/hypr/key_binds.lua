@@ -275,6 +275,7 @@ end)
 
 -- Notifications {{{
 
+hl.bind(key(SUPER, "n"), hl.dsp.exec_cmd("~/.config/custom-desktop/show-notification-details.sh"))
 hl.bind(key(SUPER, SHIFT, "n"), hl.dsp.exec_cmd("~/.config/custom-desktop/dismiss-notifications.sh"))
 
 -- }}}
