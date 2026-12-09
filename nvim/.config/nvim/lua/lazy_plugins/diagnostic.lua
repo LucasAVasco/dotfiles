@@ -17,6 +17,9 @@ return {
 
 				throttle = 100, -- Update time of diagnostic pop-up in milliseconds
 
+				-- Attaches to buffers on these events. The default ('LspAttach') never attaches buffers without LSP
+				overwrite_events = { 'LspAttach', 'DiagnosticChanged' },
+
 				-- Multi-line diagnostics (shows a diagnostics pop-up even if the cursor is not on the line) {{{
 
 				add_messages = false, -- Shows messages on multi-line diagnostics
@@ -80,6 +83,18 @@ return {
 					vim.api.nvim_exec_autocmds('LspAttach', {
 						buffer = buffer_number,
 						data = data,
+					})
+				end
+			end
+
+			-- Buffers without LSP (diagnostics from linters, punctilious-ai, ...) attach on 'DiagnosticChanged' (see
+			-- `overwrite_events`). This plugin is lazy-loaded on that event, so attach the buffers that already have
+			-- diagnostics. Attaching a buffer twice does nothing
+			for _, buffer_number in ipairs(vim.api.nvim_list_bufs()) do
+				if vim.api.nvim_buf_is_loaded(buffer_number) and #vim.diagnostic.get(buffer_number) > 0 then
+					vim.api.nvim_exec_autocmds('DiagnosticChanged', {
+						group = 'TinyInlineDiagnosticAutocmds',
+						buffer = buffer_number,
 					})
 				end
 			end
