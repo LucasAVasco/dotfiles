@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 
+import "../services"
 import "../theme"
 
 PanelWindow {
@@ -14,6 +15,11 @@ PanelWindow {
     default property alias content: bodySlot.data
 
     signal dismissed
+
+    onOpenChanged: {
+        if (open)
+            card.forceActiveFocus();
+    }
 
     visible: open
     focusable: true
@@ -84,22 +90,20 @@ PanelWindow {
             anchors.fill: parent
         }
 
+        Keys.onPressed: function (event) {
+            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                ShellState.markKeyboardNav();
+            } else if (event.key === Qt.Key_Escape) {
+                event.accepted = true;
+                root.dismissed();
+            }
+        }
+
         ColumnLayout {
             id: bodySlot
             anchors.fill: parent
             anchors.margins: Theme.spaceXl
             spacing: Theme.spaceMd
-        }
-    }
-
-    // Escape key handling
-    Item {
-        focus: root.open
-        Keys.onPressed: function (event) {
-            if (event.key === Qt.Key_Escape) {
-                event.accepted = true;
-                root.dismissed();
-            }
         }
     }
 }

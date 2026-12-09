@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
+import "../services"
 import "../theme"
 
 Rectangle {
@@ -25,8 +26,8 @@ Rectangle {
     implicitHeight: 38
     radius: Theme.radiusMd
     color: Theme.surfaceInput
-    border.width: 1
-    border.color: input.activeFocus ? Theme.accent : Theme.borderDefault
+    border.width: input.activeFocus ? 2 : 1
+    border.color: input.activeFocus ? Theme.accentHover : Theme.borderDefault
     antialiasing: true
 
     Behavior on border.color {
@@ -74,6 +75,7 @@ Rectangle {
 
             TextInput {
                 id: input
+                activeFocusOnTab: root.visible && root.enabled
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -87,7 +89,9 @@ Rectangle {
                 clip: true
 
                 Keys.onPressed: function (event) {
-                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                        ShellState.markKeyboardNav();
+                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         event.accepted = true;
                         root.accepted();
                     } else if (event.key === Qt.Key_Escape) {

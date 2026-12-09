@@ -73,6 +73,26 @@ Singleton {
         return historyListModel.get(idx);
     }
 
+    function findHistoryIndex(entryId) {
+        if (!entryId || entryId <= 0)
+            return -1;
+        return _findIndexByEntryId(historyListModel, entryId);
+    }
+
+    function getEntryIdAt(index) {
+        if (index < 0 || index >= historyListModel.count)
+            return -1;
+        return historyListModel.get(index).entryId;
+    }
+
+    function getLatestEntryId() {
+        if (toastListModel.count > 0)
+            return toastListModel.get(0).entryId;
+        if (historyListModel.count > 0)
+            return historyListModel.get(0).entryId;
+        return -1;
+    }
+
     function _syncUnreadCount() {
         if (historyListModel.count === 0) {
             _unreadIds = ({});

@@ -42,5 +42,13 @@ Item {
             if (ShellState.activePopover === "notificationCenter")
                 ShellState.closePopovers();
         }
+
+        function showDetails() {
+            let latestId = NotificationStore.getLatestEntryId();
+            if (latestId > 0) {
+                ShellState.closePopovers();
+                ShellState.openNotificationDetails(latestId, null);
+            }
+        }
     }
 }
