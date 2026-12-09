@@ -1,11 +1,13 @@
 --- Models
 
-local gemini_model = 'gemma-4-31b-it'
-local gemini_fast_model = 'gemini-3.1-flash-lite'
+local gemini_main_model = 'gemma-4-31b-it'
+local gemini_fallback_models = { 'gemma-4-26b-a4b-it' }
+local gemini_fast_main_model = 'gemini-3.1-flash-lite'
+local gemini_fast_fallback_models = { 'gemini-3.1-flash-lite' }
 
 -- You can set it with the command `secret-tool store --label="Google AI Studio API Key" google-ai-studio api-key`
 local gemini_api_auth = 'cmd:secret-tool lookup google-ai-studio api-key'
-
+local gemini_api_auth_list = { 'secret-tool', 'lookup', 'google-ai-studio', 'api-key' }
 local cached_gemini_key = nil
 
 ---Get the API key from the system secret store.
@@ -49,7 +51,7 @@ return {
 			provider_options = {
 				gemini = {
 					api_key = get_gemini_key,
-					model = gemini_fast_model,
+					model = gemini_fast_main_model,
 					stream = true,
 				},
 			},
@@ -76,6 +78,53 @@ return {
 				avante = {
 					make_slash_commands = true,
 				},
+			},
+		},
+	},
+	{
+		'LucasAVasco/punctilious-ai.nvim',
+		-- event = { 'BufReadPost', 'BufNewFile' }, -- I do not use automatic mode
+		cmd = {
+			'PunctiliousAI',
+		},
+
+		---@module 'punctilious-ai'
+		---@type punctilious.Config
+		opts = {
+			auto = false,
+
+			accounts = {
+				google = {
+					provider = 'google',
+					credentials = {
+						api_key = {
+							cmd = gemini_api_auth_list,
+						},
+					},
+				},
+			},
+
+			profiles = {
+				fast = {
+					model = gemini_fast_main_model,
+					account = 'google',
+					fallback = {
+						models = gemini_fast_fallback_models,
+					},
+				},
+
+				accurate = {
+					model = gemini_main_model,
+					account = 'google',
+					fallback = {
+						models = gemini_fallback_models,
+					},
+				},
+			},
+
+			defaults = {
+				automatic_profile = 'fast',
+				manual_profile = 'accurate',
 			},
 		},
 	},
@@ -121,7 +170,7 @@ return {
 								name = 'gemini',
 								schema = {
 									model = {
-										default = gemini_model,
+										default = gemini_main_model,
 									},
 								},
 								env = {
@@ -203,7 +252,7 @@ return {
 			provider = 'gemini',
 			providers = {
 				gemini = {
-					model = gemini_model,
+					model = gemini_main_model,
 					api_key_name = gemini_api_auth,
 				},
 			},
