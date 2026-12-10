@@ -6,9 +6,9 @@ customCommands:
     context: commits
 
 git:
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: delta --paging=never
+      command: delta --paging=never
 
 gui:
   nerdFontsVersion: "3"
