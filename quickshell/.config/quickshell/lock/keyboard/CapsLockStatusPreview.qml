@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell.Io
 
 import "../../components"
 import "../../theme"
@@ -39,16 +38,8 @@ Rectangle {
         }
     }
 
-    Process {
-        running: true
-        command: ["bash", "-c", "~/.config/quickshell/lock/scripts/get-first-caps-lock-device.sh"]
-        stdout: StdioCollector {
-            onStreamFinished: capslock.deviceFile = this.text
-        }
-    }
-
     CapsLock {
         id: capslock
-        updateInterval: 500
+        updateInterval: 250
     }
 }
