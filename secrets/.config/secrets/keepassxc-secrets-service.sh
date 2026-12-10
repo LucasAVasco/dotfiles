@@ -8,8 +8,8 @@ current_dir=$(dirname `realpath "${BASH_SOURCE[0]}"`)
 cd "$current_dir"
 
 # Stops the last keepassxc process if it is running
-if [[ "$(pgrep -f keepassxc)" != "" ]]; then
-	pkill -u "$UID" -x keepassxc
+if pgrep -u "$USER" -x keepassxc >/dev/null; then
+	pkill -u "$USER" -x keepassxc
 fi
 
 # KeePassXC configuration with the defaults to run as a freedesktop.org secrets service
