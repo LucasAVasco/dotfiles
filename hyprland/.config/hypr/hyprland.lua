@@ -68,7 +68,8 @@ local function update_keyboards_layouts()
 			if layout then
 				hl.device({
 					name = device.name,
-					kb_layout = layout,
+					kb_layout = layout.layout,
+					kb_variant = layout.variant,
 				})
 			end
 		end

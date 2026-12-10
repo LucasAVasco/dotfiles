@@ -1,8 +1,8 @@
 ---Show a debug message
----@param text string
-return function(text)
+---@param message any
+return function(message)
 	hl.notification.create({
-		text = text,
-		duration = 3000, -- milliseconds
+		text = tostring(message),
+		timeout = 3000, -- milliseconds
 	})
 end

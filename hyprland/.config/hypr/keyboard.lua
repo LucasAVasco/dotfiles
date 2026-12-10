@@ -9,8 +9,12 @@ function file_exists(path)
 	return false
 end
 
+---@class KeyboardLayout
+---@field layout string
+---@field variant? string
+
 ---Gets the keyboard layouts.
----@return table<string, string> KeyboardToLayout Map each keyboard name to its layout.
+---@return table<string, KeyboardLayout> KeyboardToLayout Map each keyboard name to its layout.
 function M.get_keyboard_layout_map()
 	local dir = os.getenv("HOME") .. "/.local/state/custom-desktop/"
 	local file_path = dir .. "/keyboard-layouts"
@@ -19,15 +23,33 @@ function M.get_keyboard_layout_map()
 		return {}
 	end
 
+	---@type table<string, KeyboardLayout>
 	local response = {}
 	for line in io.lines(file_path) do
-		---@cast line string
-		local index = line:find("\t", 0, true)
-		assert(index, "Can not find separator")
+		local layout
+		local variant
 
-		local device = line:sub(0, index - 1)
-		local layout = line:sub(index + 1, #line)
-		response[device] = layout
+		-- Device
+
+		---@cast line string
+		local layout_index = line:find("\t", 0, true)
+		assert(layout_index, "Can not find separator")
+
+		local device = line:sub(0, layout_index - 1)
+
+		-- Variant ad layout
+
+		local variant_index = line:find("\t", layout_index + 1, true)
+		if variant_index then
+			layout = line:sub(layout_index + 1, variant_index - 1)
+			variant = line:sub(variant_index + 1, #line)
+		else
+			layout = line:sub(layout_index + 1, #line)
+		end
+		response[device] = {
+			layout = layout,
+			variant = variant,
+		}
 	end
 
 	return response
