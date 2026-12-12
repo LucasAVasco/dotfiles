@@ -9,10 +9,23 @@ set -e
 current_dir=$(dirname `realpath "${BASH_SOURCE[0]}"`)
 
 # Exports the sheets to CSV
+ods_files=()
 for dir in "$@"; do
-	# Filter options at https://wiki.openoffice.org/wiki/Documentation/DevGuide/Spreadsheets/Filter_Options
-	libreoffice --convert-to csv:"Text - txt - csv (StarCalc)":"44,34,0,1," --outdir "$dir" "$dir"*.ods
+	for f in "${dir%/}"/*.ods; do
+		[ -e "$f" ] && ods_files+=("$f")
+	done
 done
+if [ "${#ods_files[@]}" -gt 0 ]; then
+	"$current_dir/export_ods_to_csv.py" "${ods_files[@]}"
+fi
 
 # Formats the CSV files to be compatible with 'csvsimple'
-"$current_dir/format_csv_to_csvsimple.py" "$@"*.csv
+csv_files=()
+for dir in "$@"; do
+	for f in "${dir%/}"/*.csv; do
+		[ -e "$f" ] && csv_files+=("$f")
+	done
+done
+if [ "${#csv_files[@]}" -gt 0 ]; then
+	"$current_dir/format_csv_to_csvsimple.py" "${csv_files[@]}"
+fi
