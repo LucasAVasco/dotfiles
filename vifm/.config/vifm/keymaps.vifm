@@ -19,8 +19,8 @@ nnoremap gd :cd $HOME/Downloads/<CR>
 nnoremap gD :cd $HOME/.local/share/vifm/Trash/<CR>
 nnoremap gH :cd $HOME<CR>
 nnoremap gS :cd /home/shared_folder/<CR>
-nnoremap gnc :!NOTIFY_SEND=y nvim-proj open-config<CR>
-nnoremap gnp :!NOTIFY_SEND=y nvim-proj open<CR>
+nnoremap gnc :execute 'cd' fnameescape(system('NOTIFY_SEND=y nvim-proj pwd-config'))<CR>
+nnoremap gnp :execute 'cd' fnameescape(system('NOTIFY_SEND=y nvim-proj pwd'))<CR>
 nnoremap gnr :cd $HOME/Repositories/neovim_repos/<CR>
 
 " Tabs
