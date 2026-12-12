@@ -398,38 +398,10 @@ return {
 			keymap = {
 				preset = 'enter',
 
-				['<down>'] = {
-					function(cmp)
-						return cmp.select_next({ count = 6 })
-					end,
-					'fallback',
-				},
-
-				['<up>'] = {
-					function(cmp)
-						return cmp.select_prev({ count = 6 })
-					end,
-					'fallback',
-				},
-
 				-- Abort the completion
 				['<S-CR>'] = { 'cancel', 'fallback' },
 				['<A-q>'] = { 'hide', 'fallback' },
 				['<A-a>'] = { 'hide', 'fallback' },
-				['<Left>'] = {
-					-- Hide and run fallback
-					function(cmp)
-						cmp:hide()
-					end,
-					'fallback',
-				},
-				['<Right>'] = {
-					-- Hide and run fallback
-					function(cmp)
-						cmp:hide()
-					end,
-					'fallback',
-				},
 
 				-- Docs
 				['<A-u>'] = { 'scroll_documentation_up', 'fallback' },
@@ -520,7 +492,34 @@ return {
 				return false
 			end
 
-			-- Navigate thought the suggestions
+			---Check whether `vim-visual-multi` single-region mode is active in the current buffer
+			---@return boolean
+			local function is_vm_single_region()
+				local vm_sel = vim.b.VM_Selection
+				return type(vm_sel) == 'table'
+					and type(vm_sel.Vars) == 'table'
+					and (vm_sel.Vars.single_region == 1 or vm_sel.Vars.single_region == true)
+			end
+
+			---Trigger a `vim-visual-multi` insert-mode `<Plug>` mapping when VM is active.
+			---`blink.cmp` registers buffer keymaps with `noremap = true`, so its built-in
+			---`'fallback'` cannot expand `<Plug>(VM-I-*)` mappings directly.
+			---@param plug_lhs string
+			---@param single_region_only? boolean
+			---@return boolean handled
+			local function vm_fallback(plug_lhs, single_region_only)
+				if not vim.b.visual_multi then
+					return false
+				end
+				if single_region_only and not is_vm_single_region() then
+					return false
+				end
+
+				vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(plug_lhs, true, true, true), 'm', false)
+				return true
+			end
+
+			-- Navigate through the suggestions
 			opts.keymap['<Tab>'] = {
 				'select_next',
 				function(cmp)
@@ -528,6 +527,9 @@ return {
 						try_select_choice(cmp)
 						return true
 					end
+				end,
+				function()
+					return vm_fallback('<Plug>(VM-I-Next)', true)
 				end,
 				'fallback',
 			}
@@ -540,12 +542,73 @@ return {
 						return true
 					end
 				end,
+				function()
+					return vm_fallback('<Plug>(VM-I-Prev)', true)
+				end,
 				'fallback',
 			}
 
 			opts.keymap['<C-Tab>'] = {
 				function(cmp)
 					return try_select_choice(cmp)
+				end,
+				'fallback',
+			}
+
+			opts.keymap['<down>'] = {
+				function(cmp)
+					return cmp.select_next({ count = 6 })
+				end,
+				function()
+					return vm_fallback('<Plug>(VM-I-Down-Arrow)')
+				end,
+				'fallback',
+			}
+
+			opts.keymap['<up>'] = {
+				function(cmp)
+					return cmp.select_prev({ count = 6 })
+				end,
+				function()
+					return vm_fallback('<Plug>(VM-I-Up-Arrow)')
+				end,
+				'fallback',
+			}
+
+			opts.keymap['<Left>'] = {
+				-- Hide and run fallback
+				function(cmp)
+					cmp:hide()
+				end,
+				function()
+					return vm_fallback('<Plug>(VM-I-Left-Arrow)')
+				end,
+				'fallback',
+			}
+
+			opts.keymap['<Right>'] = {
+				-- Hide and run fallback
+				function(cmp)
+					cmp:hide()
+				end,
+				function()
+					return vm_fallback('<Plug>(VM-I-Right-Arrow)')
+				end,
+				'fallback',
+			}
+
+			opts.keymap['<C-b>'] = {
+				'scroll_documentation_up',
+				function()
+					return vm_fallback('<Plug>(VM-I-CtrlB)')
+				end,
+				'fallback',
+			}
+
+			opts.keymap['<C-f>'] = {
+				'scroll_documentation_down',
+				function()
+					return vm_fallback('<Plug>(VM-I-CtrlF)')
 				end,
 				'fallback',
 			}
@@ -570,6 +633,12 @@ return {
 					end
 				end,
 
+				---Delegate `<CR>` to `vim-visual-multi` when multi-cursor mode is active
+				---@return boolean
+				function()
+					return vm_fallback('<Plug>(VM-I-Return)')
+				end,
+
 				---Try to handle auto-pairing
 				---@return string
 				function()
@@ -589,6 +658,99 @@ return {
 				end,
 				'fallback',
 			}
+
+			---Remove all buffer-local insert/select mappings registered by `blink.cmp`
+			---@param bufnr integer
+			local function clear_blink_buffer_keymaps(bufnr)
+				local ok, apply = pcall(require, 'blink.cmp.keymap.apply')
+				if not ok then
+					return
+				end
+
+				for _, mode in ipairs({ 'i', 's' }) do
+					for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(bufnr, mode)) do
+						if mapping.desc and vim.startswith(mapping.desc, apply.DESC_PREFIX) then
+							pcall(vim.api.nvim_buf_del_keymap, bufnr, mode, mapping.lhs)
+						end
+					end
+				end
+			end
+
+			---Clear and re-apply `blink.cmp` buffer keymaps for the current buffer
+			local function reapply_blink_keymaps()
+				if not package.loaded['blink.cmp.keymap'] then
+					return
+				end
+
+				local config = require('blink.cmp.config')
+				if not config.enabled() then
+					return
+				end
+
+				clear_blink_buffer_keymaps(0)
+
+				local keymap = require('blink.cmp.keymap')
+				local apply = require('blink.cmp.keymap.apply')
+				local mappings = keymap.get_mappings(config.keymap, 'default')
+				apply.keymap_to_current_buffer(mappings)
+			end
+
+			-- Keep `blink.cmp` and `vim-visual-multi` insert-mode keymaps in sync
+			local vm_compat_group = vim.api.nvim_create_augroup('BlinkCmpVisualMultiCompat', { clear = true })
+
+			vim.api.nvim_create_autocmd('User', {
+				group = vm_compat_group,
+				pattern = 'visual_multi_start',
+				callback = function()
+					-- Clear blink.cmp buffer mappings before VM applies its own to avoid `:VMDebug` warnings
+					clear_blink_buffer_keymaps(0)
+				end,
+			})
+
+			vim.api.nvim_create_autocmd('User', {
+				group = vm_compat_group,
+				pattern = 'visual_multi_mappings',
+				callback = function()
+					-- Re-apply blink.cmp mappings on top of VM's `<Plug>(VM-I-*)` mappings
+					reapply_blink_keymaps()
+				end,
+			})
+
+			vim.api.nvim_create_autocmd('User', {
+				group = vm_compat_group,
+				pattern = 'visual_multi_exit',
+				callback = function()
+					-- Restore `nvim-autopairs` `<BS>` mapping (unmapped by VM) before blink.cmp wraps fallbacks
+					if package.loaded['nvim-autopairs'] then
+						pcall(require('nvim-autopairs').force_attach)
+					end
+
+					reapply_blink_keymaps()
+				end,
+			})
+
+			-- In VM single-region mode, VM maps `<Tab>`/`<S-Tab>` before `startinsert` and unmaps them on `InsertLeave`
+			vim.api.nvim_create_autocmd('InsertEnter', {
+				group = vm_compat_group,
+				callback = function()
+					if vim.b.visual_multi and is_vm_single_region() then
+						reapply_blink_keymaps()
+					end
+				end,
+			})
+
+			vim.api.nvim_create_autocmd('InsertLeave', {
+				group = vm_compat_group,
+				callback = function()
+					if vim.b.visual_multi then
+						vim.schedule(function()
+							if vim.api.nvim_buf_is_valid(0) then
+								reapply_blink_keymaps()
+							end
+						end)
+					end
+				end,
+			})
 
 			-- Setup
 			require('blink.cmp').setup(opts)
