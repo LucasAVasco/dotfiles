@@ -30,6 +30,8 @@ help_msg() {
 $command_name COMMAND
 
 COMMANDS
+	create: Create a project in the provided directory.
+
 	pwd: Print the path of the current project directory.
 
 	pwd-config: Print the path of the current project configuration directory.
@@ -84,6 +86,27 @@ get_nvim_proj_config_dir() {
 }
 
 case "$1" in
+	create)
+		target="${2:-./}"
+		if [[ ! -d "$target" ]]; then
+			echo "The '$target' directory does not exist" >&2
+			exit 1
+		fi
+
+		# Base folder o the project configurations
+		proj_config_folder="$target/$nvim_proj_basename"
+		mkdir -p "$proj_config_folder"
+
+		# Project initialization script
+		touch "$proj_config_folder/init.lua"
+
+		# Project configuration file
+		proj_config_file="$proj_config_folder/config.json"
+		if [[ ! -e "$proj_config_file" ]]; then
+			echo '{}' >> "$proj_config_file"
+		fi
+	;;
+
 	pwd)
 		get_nvim_proj_dir
 	;;
