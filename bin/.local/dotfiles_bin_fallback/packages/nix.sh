@@ -12,6 +12,7 @@ case "$1" in
 		for file in ~/.local/dev/rootless-nix/bin/*; do
 			bin_copy_files "$file"
 		done
+		"$DOTFILES_FALLBACK_BIN/nix-reshim" --force
 		;;
 
 	r)
@@ -19,5 +20,6 @@ case "$1" in
 			filename=$(basename "$file")
 			bin_delete_files "$filename"
 		done
+		rm -r "$HOME/.local/share/rootless-nix"
 		;;
 esac
