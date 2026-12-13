@@ -2,4 +2,4 @@
 #
 # Receive clipboard from sync folder.
 
-exec custom-script run 'scripts/sync_folder/clipboard/receive.sh'
+CUSTOM_SCRIPT_SAVE_LAST_EXECUTED_SCRIPT=n exec custom-script run 'scripts/sync_folder/clipboard/receive.sh'
