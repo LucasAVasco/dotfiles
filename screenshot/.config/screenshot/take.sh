@@ -68,7 +68,6 @@ case $(linux_session_get_type) in
 		if [[ $interactive == 'y' ]]; then
 			screenshot_cmd+=(-g "$(slop)")
 		fi
-
 		;;
 
 	wayland)
@@ -105,11 +104,11 @@ else
 fi
 
 # Notifies
-action_args=(--action=view=View --action=edit=Edit)
+action_args=(--action=view=View --action=edit=Edit --action=ocr=OCR)
 if [[ "$output_file" == /dev/null ]]; then
 	action=$(notify-send "Screenshot take!" "Only copied to clipboard" ${action_args[@]})
 	if [[ -n "$action" ]]; then
-		image_file="$(mktemp --suffix=.png)"
+		image_file="$(mktempdir --tmpdir screenshots-take-"$UID" screen-shoot-XXXXXXX.png)"
 		clip-paste -o "$image_file"
 		trap "rm $image_file" EXIT
 	fi
@@ -127,5 +126,54 @@ case "$action" in
 	edit)
 		gimp "$image_file"
 		linux_clipboard_copy -t image/png < "$image_file"
+		;;
+
+	ocr) # Convert the image to text
+		source ~/.local/lib/dotfiles/bash/dialog/dialog.sh
+
+		# Target format
+		selection=$(dialog_ask_selection 'Convert to' TeX-Math Markdown)
+		if [[ -z "$selection" ]]; then
+			echo 'User canceled selection, aborting...' >&2
+			exit 0
+		fi
+
+		# Converted file
+		extension=''
+		case "$selection" in
+			TeX-Math)
+				extension=tex
+				;;
+
+			Markdown)
+				extension=md
+				;;
+
+			*)
+				echo "Unknow selection" >&2
+				exit 1
+				;;
+		esac
+
+		converted_file="$(mktempdir --tmpdir screenshots-take-OCR-"$UID" screen-shoot-XXXXXXX."$extension")"
+		trap "rm $converted_file" EXIT
+
+		# Converts in a new terminal instance, so the user can see the process and open the result with the default text editor
+		case "$selection" in
+			TeX-Math)
+				default_term_synced convert-img -f tex-math -o "$converted_file" "$image_file"
+				default_text_editor_synced "$converted_file"
+				;;
+
+			Markdown)
+				default_term_synced convert-img -f markdown -o "$converted_file" "$image_file"
+				default_text_editor_synced "$converted_file"
+				;;
+
+			*)
+				echo "Unknow selection" >&2
+				exit 1
+				;;
+		esac
 		;;
 esac
