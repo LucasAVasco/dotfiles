@@ -97,6 +97,29 @@ MYVAR.formatter = {
 	disabled_filetypes = {},
 }
 
+---Configure which buffers automatically receive Go template Tree-sitter highlighting and LSP support.
+MYVAR.gotmpl = {
+	---Filetypes to enable Go template support on (e.g. `'yaml'`, `'toml'`, `'dockerfile'`).
+	---@type string[]
+	filetypes = {},
+
+	---Exact file basenames to enable Go template support on (e.g. `'config.yaml'`, `'Dockerfile'`).
+	---@type string[]
+	filenames = {},
+
+	---File extensions (without leading dot) to enable Go template support on (e.g. `'tmpl'`, `'tpl'`).
+	---@type string[]
+	extensions = {},
+
+	---Lua patterns matched against the full buffer path (e.g. `'.*/templates/.*%.yaml$'`).
+	---@type string[]
+	patterns = {},
+
+	---Predicate functions returning `true` when Go template support should be enabled for the buffer.
+	---@type (fun(bufnr: integer): boolean)[]
+	predicates = {},
+}
+
 MYLSPVAR = {
 	ltex_plus = {
 		language = 'en-US',

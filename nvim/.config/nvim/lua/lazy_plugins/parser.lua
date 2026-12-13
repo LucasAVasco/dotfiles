@@ -44,7 +44,7 @@ local function enable_highlighting(buffer)
 		return
 	end
 
-	vim.treesitter.start(buffer)
+	vim.treesitter.start(buffer, vim.b[buffer].gotmpl_enabled and 'gotmpl' or nil)
 end
 
 --- Stops the tree-sitter parser in the buffer. Does nothing if the parser is not running
@@ -191,6 +191,9 @@ return {
 
 			-- Dedent tree-sitter injections
 			require('my_plugins.dedent_ts_injections').setup()
+
+			-- Selective Go template Tree-sitter highlighting and LSP support
+			require('my_plugins.gotmpl').setup()
 
 			-- User commands
 
