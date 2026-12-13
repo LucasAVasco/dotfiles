@@ -31,11 +31,39 @@ declare -a nix_commands=(
 test -d ./bin && rm -r ./bin
 mkdir ./bin
 for command in "${nix_commands[@]}"; do
-	cat <<-EOF > ./bin/"$command"
-		#!/bin/bash
+	if [ "$command" = "nix-env" ]; then
+		cat <<-EOF > ./bin/"$command"
+			#!/bin/bash
 
-		exec nix-user-chroot ~/.nix '$command' "\$@"
+			nix-user-chroot ~/.nix 'nix-env' "\$@"
+			status=\$?
+			nix-reshim >/dev/null 2>&1 || true
+			exit \$status
 EOF
+	elif [ "$command" = "nix" ]; then
+		cat <<-EOF > ./bin/"$command"
+			#!/bin/bash
+
+			if [ "\$1" = "profile" ]; then
+				nix-user-chroot ~/.nix 'nix' "\$@"
+				status=\$?
+				nix-reshim >/dev/null 2>&1 || true
+				exit \$status
+			fi
+
+			exec nix-user-chroot ~/.nix 'nix' "\$@"
+EOF
+	else
+		cat <<-EOF > ./bin/"$command"
+			#!/bin/bash
+
+			exec nix-user-chroot ~/.nix '$command' "\$@"
+EOF
+	fi
 
 	chmod +x ./bin/"$command"
 done
+
+# Copy the `nix-reshim` command to expose `~/.nix-profile/bin` binaries on the host PATH
+cp ./nix-reshim.sh ./bin/nix-reshim
+chmod +x ./bin/nix-reshim
