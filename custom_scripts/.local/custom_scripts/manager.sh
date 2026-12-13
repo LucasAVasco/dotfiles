@@ -11,6 +11,8 @@ set -e
 
 source ~/.local/lib/dotfiles/bash/help.sh
 
+source ~/.local/lib/dotfiles/bash/log.sh
+
 last_executed_script_dconf_key='/apps/custom-desktop/last-executed-script'
 
 # Manager executable
@@ -89,7 +91,9 @@ case "$main_command" in
 		scripts_run_script "$manager_dir/$script"
 
 		# Save the last executed script
-		dconf write "$last_executed_script_dconf_key" "'$script'"
+		if [[ "${CUSTOM_SCRIPT_SAVE_LAST_EXECUTED_SCRIPT:-}" != n ]]; then
+			dconf write "$last_executed_script_dconf_key" "'$script'"
+		fi
 
 		# Print a command that can be used to re-run the script
 		echo "equivalent command: '$CUSTOM_SCRIPT_MANAGER_EXECUTABLE' run '$script'"
@@ -107,7 +111,9 @@ case "$main_command" in
 		script="${script:0:${#script}-1}"
 
 		# Run the script
-		scripts_run_script "$manager_dir/$script"
+		full_script="$manager_dir/$script"
+		log_info "Running '$full_script' script"
+		scripts_run_script "$full_script"
 		;;
 
 	ls)
