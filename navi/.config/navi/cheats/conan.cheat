@@ -1,0 +1,20 @@
+% Conan
+
+
+# Install dependencies
+conan install . --output-folder=build --build=missing
+
+# Install for a Debug configuration
+conan install . --output-folder=build -s build_type=Debug --build=missing
+
+# Install for a Release configuration
+conan install . --output-folder=build -s build_type=Release --build=missing
+
+# Detect default profile
+conan profile detect
+
+# Show profile
+conan profile show -pr=default
+
+# Show dependency graph
+conan graph info .
