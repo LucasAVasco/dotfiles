@@ -1,14 +1,68 @@
-% Postgres, PostgreSQL, pg_dump
+% PostgreSQL
 
 
-# Dump the database schema
-pg_dump -U <username> -d <database> --schema-only
+$ postgres-dump-files-var: find . -maxdepth 3 -type f \( -name '*.dump' -o -name '*.backup' -o -name '*.sql' -o -name '*.tar' \) \
+	--- \
+	--column 1 --delimiter '\s+' --multi
 
-# Dump the database schema and data
-pg_dump -U <username> -d <database>
+; Connection
 
-# Dump the database schema and data in compressed form
-pg_dump -U <username> -d <database> -Fc > <output-file.dump>
+# Connect to PostgreSQL
+psql -U <user>
 
-# Dump the database schema and data in parallel in a directory. This is useful for large databases
-pg_dump -U <username> -d <database> -Fd -j 4 -f <directory>
+# Connect to a database
+psql -U <user> -d <database>
+
+# Connect to a specific host and port
+psql -h <host> -p <port> -U <user> -d <database>
+
+; Database management
+
+# Create a database
+createdb -U <user> <database-name>
+
+# Drop a database interactively
+dropdb -i -U <user> <database>
+
+# Show database size
+psql -U postgres -d <database> -c "SELECT pg_size_pretty(pg_database_size(current_database()))"
+
+# Show active connections
+psql -U postgres -c "SELECT pid, usename, datname, state FROM pg_stat_activity"
+
+; Backup & restore
+
+# Dump database schema
+pg_dump -U <user> -d <database> --schema-only
+
+# Dump database schema and data
+pg_dump -U <user> -d <database>
+
+# Dump database in compressed custom format
+pg_dump -U <user> -d <database> -Fc -f <output-file.dump>
+
+# Dump database in parallel directory format
+pg_dump -U <user> -d <database> -Fd -j 4 -f <output-directory>
+
+# Restore a custom-format dump
+pg_restore -U <user> -d <database> <postgres-dump-files-var>
+
+# Restore and clean existing objects first
+pg_restore -U <user> -d <database> --clean --if-exists <postgres-dump-files-var>
+
+# Restore a plain SQL dump
+psql -U <user> -d <database> -f <postgres-dump-files-var>
+
+# List contents of a dump
+pg_restore --list <postgres-dump-files-var>
+
+; Server & configuration
+
+# Copy sample configuration
+cp -r /etc/postgresql/*/main/ ./postgres-config
+
+# Show PostgreSQL binary directories
+echo /usr/lib/postgresql/*/bin/
+
+# Start PostgreSQL server
+postgres -D <postgres-configuration-dir>
