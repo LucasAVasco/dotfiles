@@ -37,18 +37,24 @@ for command in "${nix_commands[@]}"; do
 
 			nix-user-chroot ~/.nix 'nix-env' "\$@"
 			status=\$?
-			nix-reshim >/dev/null 2>&1 || true
+			[ "\$status" -eq 0 ] && nix-reshim >/dev/null 2>&1 || true
 			exit \$status
 EOF
 	elif [ "$command" = "nix" ]; then
 		cat <<-EOF > ./bin/"$command"
 			#!/bin/bash
 
-			if [ "\$1" = "profile" ]; then
-				nix-user-chroot ~/.nix 'nix' "\$@"
-				status=\$?
-				nix-reshim >/dev/null 2>&1 || true
-				exit \$status
+			if [ -z "\$NIX_GET_COMPLETIONS" ] && [ "\$1" = "profile" ]; then
+				case "\$2" in
+					list|history|diff-closures|-h|--help|"")
+						;;
+					*)
+						nix-user-chroot ~/.nix 'nix' "\$@"
+						status=\$?
+						[ "\$status" -eq 0 ] && nix-reshim >/dev/null 2>&1 || true
+						exit \$status
+						;;
+				esac
 			fi
 
 			exec nix-user-chroot ~/.nix 'nix' "\$@"
