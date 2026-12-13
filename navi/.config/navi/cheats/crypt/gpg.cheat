@@ -1,0 +1,91 @@
+% GPG
+
+
+$ public-keys-var: gpg --list-keys --keyid-format LONG \
+	| awk '/^pub/{key=$2; sub(".*/","",key)} /^uid/{print key " " substr($0, index($0,$2))}' \
+	--- \
+	--column 1 --delimiter '\s+' --multi
+
+$ secret-keys-var: gpg --list-secret-keys --keyid-format LONG \
+	| awk '/^sec/{key=$2; sub(".*/","",key)} /^uid/{print key " " substr($0, index($0,$2))}' \
+	--- \
+	--column 1 --delimiter '\s+' --multi
+
+$ key-files-var: find . -maxdepth 2 -type f \( -name '*.asc' -o -name '*.gpg' -o -name '*.sig' \) \
+	--- \
+	--column 1 --delimiter '\s+' --multi
+
+; Generate & list keys
+
+# Generate a new key
+gpg --full-generate-key
+
+# List public keys
+gpg --list-keys
+
+# List private keys
+gpg --list-secret-keys
+
+# Show key fingerprint
+gpg --fingerprint <secret-keys-var>
+
+# Generate revocation certificate
+gpg --output revocation.asc --gen-revoke <secret-keys-var>
+
+; Export & import
+
+# Export public key
+gpg --armor --export <public-keys-var> > public-key.asc
+
+# Export private key (keep secure!)
+gpg --armor --export-secret-keys <secret-keys-var> > private-key.asc
+
+# Import a key
+gpg --import <key-files-var>
+
+; Encrypt & decrypt
+
+# Encrypt a file for a recipient
+gpg --armor --encrypt --recipient <public-keys-var> <file>
+
+# Encrypt and sign a file
+gpg --armor --sign --encrypt --recipient <public-keys-var> <file>
+
+# Decrypt a file
+gpg --output <output-file> --decrypt <key-files-var>
+
+; Sign & verify
+
+# Sign a file
+gpg --sign <file>
+
+# Create detached signature
+gpg --armor --detach-sign <file>
+
+# Verify detached signature
+gpg --verify <key-files-var> <file>
+
+; Key management
+
+# Edit a key
+gpg --edit-key <secret-keys-var>
+
+# Delete public key
+gpg --delete-key <public-keys-var>
+
+# Delete private key
+gpg --delete-secret-key <secret-keys-var>
+
+# Change key expiration
+gpg --quick-set-expire <secret-keys-var> 1y
+
+# Refresh keys
+gpg --refresh-keys
+
+; Agent & diagnostics
+
+# Reload GPG agent
+gpgconf --reload gpg-agent
+
+# Restart GPG agent
+gpgconf --kill gpg-agent
