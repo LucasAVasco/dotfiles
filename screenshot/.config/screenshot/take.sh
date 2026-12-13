@@ -52,11 +52,18 @@ while [[ $# -gt 0 ]]; do
 	shift
 done
 
-# Default values
-if [[ -z "$output_file" ]]; then
+# Effective output file
+effective_output_file="$output_file"
+auto_delete_output_file=n
+if [[ -z "$effective_output_file" ]]; then
 	folder="$HOME/Pictures/screenshots"
 	mkdir -p "$folder"
-	output_file="$folder/$(date '+%F_%Hh%Mmin%S').png"
+	effective_output_file="$folder/$(date '+%F_%Hh%Mmin%S').png"
+
+elif [[ "$effective_output_file" == '/dev/null' || "$effective_output_file" == '-' ]]; then
+	auto_delete_output_file=y
+	effective_output_file="$(mktempdir --tmpdir screenshots-take-"$UID" screen-shoot-XXXXXXX.png)"
+	trap "rm $effective_output_file" EXIT
 fi
 
 # Command to take a screenshot
@@ -98,24 +105,23 @@ esac
 
 # Takes the screenshot
 if [[ $save2clipboard == 'y' ]]; then
-	"${screenshot_cmd[@]}" | tee "$output_file" | ~/.config/clipboard/copy.sh --stdin -t image/png
+	"${screenshot_cmd[@]}" | tee "$effective_output_file" | ~/.config/clipboard/copy.sh --stdin -t image/png
 else
-	"${screenshot_cmd[@]}" > "$output_file"
+	"${screenshot_cmd[@]}" > "$effective_output_file"
 fi
 
 # Notifies
 action_args=(--action=view=View --action=edit=Edit --action=ocr=OCR)
-if [[ "$output_file" == /dev/null ]]; then
-	action=$(notify-send "Screenshot take!" "Only copied to clipboard" ${action_args[@]})
-	if [[ -n "$action" ]]; then
-		image_file="$(mktempdir --tmpdir screenshots-take-"$UID" screen-shoot-XXXXXXX.png)"
-		clip-paste -o "$image_file"
-		trap "rm $image_file" EXIT
-	fi
+if [[ "$auto_delete_output_file" == n && "$save2clipboard" == y ]]; then
+	message="Copied to clipboard and saved to: '$effective_output_file'"
+elif [[ "$auto_delete_output_file" == n ]]; then
+	message="Saved to: '$effective_output_file'"
+elif [[ "$save2clipboard" == y ]]; then
+	message="Copied to clipboard"
 else
-	action=$(notify-send "Screenshot take!" "Output file: '$output_file'" ${action_args[@]})
-	image_file="$output_file"
+	message="Not saved"
 fi
+action=$(notify-send "Screenshot take" "$message" ${action_args[@]})
 
 case "$action" in
 	view)
@@ -161,12 +167,12 @@ case "$action" in
 		# Converts in a new terminal instance, so the user can see the process and open the result with the default text editor
 		case "$selection" in
 			TeX-Math)
-				default_term_synced convert-img -f tex-math -o "$converted_file" "$image_file"
+				default_term_synced convert-img -f tex-math -o "$converted_file" "$effective_output_file"
 				default_text_editor_synced "$converted_file"
 				;;
 
 			Markdown)
-				default_term_synced convert-img -f markdown -o "$converted_file" "$image_file"
+				default_term_synced convert-img -f markdown -o "$converted_file" "$effective_output_file"
 				default_text_editor_synced "$converted_file"
 				;;
 
@@ -177,3 +183,8 @@ case "$action" in
 		esac
 		;;
 esac
+
+# Print the file to stdout
+if [[ "$output_file" == '-' ]]; then
+	cat "$effective_output_file"
+fi
