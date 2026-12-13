@@ -44,6 +44,8 @@ return {
 		{ '<leader>pA', action('variable_around_with_line'), desc = 'Print variable around, and the line' },
 		{ '<leader>pj', action('previous_line_below'), mode = { 'n', 'x' }, desc = 'Print the line (after it)' },
 		{ '<leader>pk', action('next_line_above'), mode = { 'n', 'x' }, desc = 'Print the line (before it)' },
+		{ '<leader>pe', action('custom'), desc = 'Custom temporary print (empty, for your own code)' },
+		{ '<leader>pE', action('custom', -1), desc = 'Custom temporary print before the line' },
 
 		-- Edition
 		{ '<leader>pd', action('delete'), mode = { 'n', 'x' }, desc = 'Delete temporary print(s)' },
