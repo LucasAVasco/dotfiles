@@ -20,14 +20,51 @@ ListView {
         return vals[idx] || null;
     }
 
+    property bool keyboardNavigating: true
+    property real _lastPointerX: -1
+    property real _lastPointerY: -1
+
     function setCurrentApp(index) {
         if (index >= 0 && index < count)
             root.currentIndex = index;
     }
 
+    function recordPointerEntered(index, scenePos) {
+        if (!scenePos)
+            return;
+        if (root._lastPointerX < 0) {
+            root._lastPointerX = scenePos.x;
+            root._lastPointerY = scenePos.y;
+            return;
+        }
+        let moved = Math.abs(scenePos.x - root._lastPointerX) >= 1 || Math.abs(scenePos.y - root._lastPointerY) >= 1;
+        if (!root.keyboardNavigating && moved) {
+            root._lastPointerX = scenePos.x;
+            root._lastPointerY = scenePos.y;
+            root.setCurrentApp(index);
+        }
+    }
+
+    function handlePointerMoved(index, scenePos) {
+        if (!scenePos)
+            return;
+        if (root._lastPointerX < 0) {
+            root._lastPointerX = scenePos.x;
+            root._lastPointerY = scenePos.y;
+            return;
+        }
+        if (Math.abs(scenePos.x - root._lastPointerX) < 1 && Math.abs(scenePos.y - root._lastPointerY) < 1)
+            return;
+        root._lastPointerX = scenePos.x;
+        root._lastPointerY = scenePos.y;
+        root.keyboardNavigating = false;
+        root.setCurrentApp(index);
+    }
+
     function nextApp() {
         if (count === 0)
             return;
+        root.keyboardNavigating = true;
         root.currentIndex = (root.currentIndex + 1) % count;
         root.positionViewAtIndex(root.currentIndex, ListView.Contain);
     }
@@ -35,11 +72,13 @@ ListView {
     function previousApp() {
         if (count === 0)
             return;
+        root.keyboardNavigating = true;
         root.currentIndex = (root.currentIndex - 1 + count) % count;
         root.positionViewAtIndex(root.currentIndex, ListView.Contain);
     }
 
     onAppFilterChanged: {
+        root.keyboardNavigating = true;
         root.currentIndex = 0;
         root.positionViewAtBeginning();
     }
@@ -86,6 +125,7 @@ ListView {
         entry: modelData
         visible: modelData != null
         active: root.currentIndex === index
+        allowHoverHighlight: !root.keyboardNavigating
 
         width: root.width
         implicitHeight: 54
@@ -94,6 +134,12 @@ ListView {
             root.appLaunched(entry);
         }
 
-        onHovered: root.setCurrentApp(index)
+        onPointerEntered: function (scenePos) {
+            root.recordPointerEntered(index, scenePos);
+        }
+
+        onPointerMoved: function (scenePos) {
+            root.handlePointerMoved(index, scenePos);
+        }
     }
 }

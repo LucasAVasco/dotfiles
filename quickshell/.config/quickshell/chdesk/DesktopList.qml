@@ -20,9 +20,45 @@ ListView {
         return vals[idx] || "";
     }
 
+    property bool keyboardNavigating: true
+    property real _lastPointerX: -1
+    property real _lastPointerY: -1
+
     function setCurrent(index) {
         if (index >= 0 && index < count)
             root.currentIndex = index;
+    }
+
+    function recordPointerEntered(index, scenePos) {
+        if (!scenePos)
+            return;
+        if (root._lastPointerX < 0) {
+            root._lastPointerX = scenePos.x;
+            root._lastPointerY = scenePos.y;
+            return;
+        }
+        let moved = Math.abs(scenePos.x - root._lastPointerX) >= 1 || Math.abs(scenePos.y - root._lastPointerY) >= 1;
+        if (!root.keyboardNavigating && moved) {
+            root._lastPointerX = scenePos.x;
+            root._lastPointerY = scenePos.y;
+            root.setCurrent(index);
+        }
+    }
+
+    function handlePointerMoved(index, scenePos) {
+        if (!scenePos)
+            return;
+        if (root._lastPointerX < 0) {
+            root._lastPointerX = scenePos.x;
+            root._lastPointerY = scenePos.y;
+            return;
+        }
+        if (Math.abs(scenePos.x - root._lastPointerX) < 1 && Math.abs(scenePos.y - root._lastPointerY) < 1)
+            return;
+        root._lastPointerX = scenePos.x;
+        root._lastPointerY = scenePos.y;
+        root.keyboardNavigating = false;
+        root.setCurrent(index);
     }
 
     function selectByName(name) {
@@ -31,6 +67,7 @@ ListView {
             return false;
         let idx = vals.indexOf(name);
         if (idx >= 0) {
+            root.keyboardNavigating = true;
             root.currentIndex = idx;
             root.positionViewAtIndex(idx, ListView.Contain);
             return true;
@@ -41,6 +78,7 @@ ListView {
     function nextItem() {
         if (count === 0)
             return;
+        root.keyboardNavigating = true;
         root.currentIndex = (root.currentIndex + 1) % count;
         root.positionViewAtIndex(root.currentIndex, ListView.Contain);
     }
@@ -48,11 +86,13 @@ ListView {
     function previousItem() {
         if (count === 0)
             return;
+        root.keyboardNavigating = true;
         root.currentIndex = (root.currentIndex - 1 + count) % count;
         root.positionViewAtIndex(root.currentIndex, ListView.Contain);
     }
 
     onFilterTextChanged: {
+        root.keyboardNavigating = true;
         root.currentIndex = 0;
         root.positionViewAtBeginning();
     }
@@ -93,6 +133,7 @@ ListView {
         desktopName: modelData
         selected: root.currentIndex === index
         isCurrentDesktop: modelData === root.activeDesktop
+        allowHoverHighlight: !root.keyboardNavigating
 
         width: root.width
         implicitHeight: 46
@@ -101,6 +142,12 @@ ListView {
             root.desktopSelected(name);
         }
 
-        onHovered: root.setCurrent(index)
+        onPointerEntered: function (scenePos) {
+            root.recordPointerEntered(index, scenePos);
+        }
+
+        onPointerMoved: function (scenePos) {
+            root.handlePointerMoved(index, scenePos);
+        }
     }
 }

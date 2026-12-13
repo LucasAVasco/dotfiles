@@ -11,9 +11,11 @@ Rectangle {
 
     required property DesktopEntry entry
     required property bool active
+    property bool allowHoverHighlight: true
 
     signal clicked(DesktopEntry entry)
-    signal hovered
+    signal pointerEntered(point scenePos)
+    signal pointerMoved(point scenePos)
 
     radius: Theme.radiusMd
     antialiasing: true
@@ -22,7 +24,7 @@ Rectangle {
             return Theme.pressedBg;
         if (active)
             return Theme.accentSubtle;
-        if (itemMouse.containsMouse)
+        if (root.allowHoverHighlight && itemMouse.containsMouse)
             return Theme.hoverBg;
         return "transparent";
     }
@@ -97,7 +99,10 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onEntered: root.hovered()
+        onEntered: root.pointerEntered(itemMouse.mapToItem(null, itemMouse.mouseX, itemMouse.mouseY))
+        onPositionChanged: function (mouse) {
+            root.pointerMoved(itemMouse.mapToItem(null, mouse.x, mouse.y));
+        }
         onClicked: root.clicked(root.entry)
     }
 }
