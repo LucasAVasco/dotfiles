@@ -108,6 +108,8 @@ return {
 
 		config = function()
 			local telescope = require('telescope')
+			local actions = require('telescope.actions')
+			local actions_state = require('telescope.actions.state')
 
 			--- Open Telescope selection in Trouble
 			---@param ... any Arguments provided by Telescope to `open()`
@@ -121,15 +123,12 @@ return {
 				require('trouble.sources.telescope').add(...)
 			end
 
-			local tl_actions = require('telescope.actions')
-
 			---Close the current picker and edit all selected files.
 			---You can select a file with `TAB` and `S-TAB`. If this function can not query the selected files (E.g. The user does not
 			---selected any file), use the default `<CR>` behavior (select the default option of the buffer).
 			---@param tl_prompt_buffer number Buffer of the current Telescope prompt
 			local function edit_selected_files(tl_prompt_buffer)
-				local tl_action_state = require('telescope.actions.state')
-				local picker = tl_action_state.get_current_picker(tl_prompt_buffer)
+				local picker = actions_state.get_current_picker(tl_prompt_buffer)
 
 				---Selected files to open
 				local selections = {}
@@ -161,13 +160,13 @@ return {
 
 				-- Can not query the file paths. Use the default key map of `<CR>`: `select_default` function
 				if #files == 0 then
-					tl_actions.select_default(tl_prompt_buffer)
+					actions.select_default(tl_prompt_buffer)
 					return
 				end
 
 				-- Need to close telescope before editing the files. Otherwise, Neovim throws an error because the content of the prompt
 				-- buffer is not saved
-				tl_actions.close(tl_prompt_buffer)
+				actions.close(tl_prompt_buffer)
 
 				for _, file2open in pairs(files) do
 					-- Open the file
@@ -190,6 +189,49 @@ return {
 				end
 			end
 
+			-- Helper function to copy the selected files' path to a specific register
+			local function yank_paths_to_register(register)
+				return function(prompt_bufnr)
+					local picker = actions_state.get_current_picker(prompt_bufnr)
+					local multi_selections = picker:get_multi_selection()
+					local paths = {}
+
+					-- Check if any files were marked with <Tab>
+					if not vim.tbl_isempty(multi_selections) then
+						for _, entry in ipairs(multi_selections) do
+							local path = entry.path or entry.filename or entry.value
+							if path then
+								table.insert(paths, path)
+							end
+						end
+					else
+						-- Fallback to the single currently highlighted file
+						local entry = actions_state.get_selected_entry()
+						if entry then
+							local path = entry.path or entry.filename or entry.value
+							if path then
+								table.insert(paths, path)
+							end
+						end
+					end
+
+					if vim.tbl_isempty(paths) then
+						return
+					end
+
+					actions.close(prompt_bufnr)
+
+					-- Join multiple paths with newlines
+					local result = table.concat(paths, '\n')
+
+					-- Use linewise mode ("l") if multiple files are selected so `p` pastes them on new lines
+					local reg_type = #paths > 1 and 'l' or 'c'
+					vim.fn.setreg(register, result, reg_type)
+
+					vim.notify(string.format('Copied %d path(s) to [%s]', #paths, register), vim.log.levels.INFO)
+				end
+			end
+
 			telescope.setup({
 				defaults = {
 					sorting_strategy = 'ascending',
@@ -205,10 +247,12 @@ return {
 
 					mappings = {
 						n = {
+							['yy'] = yank_paths_to_register('"'), -- yy -> Unnamed register ("")
+							['<A-c>'] = yank_paths_to_register('+'), -- Alt+c -> System Clipboard
 							['<Esc>'] = false, -- Disable <esc> because this can conflict with the normal mode
-							['<A-a>'] = tl_actions.close,
-							['<A-q>'] = tl_actions.close,
-							['<A-S-q>'] = tl_actions.close,
+							['<A-a>'] = actions.close,
+							['<A-q>'] = actions.close,
+							['<A-S-q>'] = actions.close,
 							['T'] = open_with_trouble,
 							['t'] = add_to_trouble,
 							['<A-T>'] = open_with_trouble,
@@ -216,9 +260,10 @@ return {
 							['<CR>'] = edit_selected_files,
 						},
 						i = {
-							['<A-a>'] = tl_actions.close,
-							['<A-q>'] = tl_actions.close,
-							['<A-S-q>'] = tl_actions.close,
+							['<A-c>'] = yank_paths_to_register('+'), -- Alt+c -> System Clipboard
+							['<A-a>'] = actions.close,
+							['<A-q>'] = actions.close,
+							['<A-S-q>'] = actions.close,
 							['<A-T>'] = open_with_trouble,
 							['<A-t>'] = add_to_trouble,
 							['<CR>'] = edit_selected_files,
