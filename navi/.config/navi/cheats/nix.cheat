@@ -1,0 +1,96 @@
+% Nix
+
+$ nix-installed-packages-var: nix-env -q --installed \
+	--- \
+	--column 1 --delimiter '\s+' --multi
+
+$ nix-generations-var: nix-env --list-generations \
+	--- \
+	--header-lines 1 --column 1 --delimiter '\s+' --multi
+
+; Shell environments
+
+# Run Zsh with temporary packages
+nix-zsh -p <packages>
+
+# Run shell with temporary packages
+nix-shell -p <packages>
+
+# Run command with temporary packages
+nix-shell -p <packages> --run '<command>'
+
+# Run temporary packages using modern Nix
+nix shell nixpkgs#<package>
+
+# Enter project development shell
+nix develop
+
+; Package management
+
+# Install packages permanently
+nix-env -iA nixpkgs.<package>
+
+# Install packages in modern user profile
+nix profile install nixpkgs#<package>
+
+# List installed packages
+nix-env -q
+
+# List modern profile packages
+nix profile list
+
+# Remove installed package
+nix-env -e <nix-installed-packages-var>
+
+# Upgrade installed package
+nix-env -u <nix-installed-packages-var>
+
+; Search & information
+
+# Search packages
+nix search nixpkgs <package>
+
+# Show package version
+nix eval nixpkgs#<package>.version
+
+; Flakes
+
+# Initialize a flake
+nix flake init
+
+# Update flake inputs
+nix flake update
+
+# Build a flake
+nix build
+
+# Enter development environment
+nix develop
+
+; Generations
+
+# List generations
+nix-env --list-generations
+
+# Roll back to previous generation
+nix-env --rollback
+
+# Switch to a generation
+nix-env --switch-generation <nix-generations-var>
+
+# Delete old generations
+nix-env --delete-generations old
+
+; Store & garbage collection
+
+# Show store disk usage
+nix store du -sh
+
+# Collect unused store paths
+nix-collect-garbage
+
+# Delete old generations and garbage collect
+nix-collect-garbage -d
+
+# Optimize Nix store
+nix store optimise
