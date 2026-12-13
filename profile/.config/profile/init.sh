@@ -87,7 +87,7 @@ if [ "$ALLOW_EXTERNAL_SOFTWARE" = y ]; then
 	test -d /home/linuxbrew/.linuxbrew && eval $(/home/linuxbrew/.linuxbrew/bin/brew shellenv)
 
 	# Nix configuration
-	export PATH="$PATH:$HOME/.nix-profile/bin"
+	export PATH="$PATH:$HOME/.nix-profile/bin:$HOME/.local/share/rootless-nix/bin"
 	export XDG_DATA_DIRS="$XDG_DATA_DIRS:$HOME/.nix-profile/share"
 
 	# Default shell. Some terminal emulators use this environment variable to select its shell
