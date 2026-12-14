@@ -23,11 +23,11 @@ main_command="$1"
 shift
 
 case "$main_command" in
-	unpack)
+	unpack|extract)
 		aunpack -e "${@/#/.\/}"
 		;;
 
-	pack)
+	pack|compact)
 		format=''
 		output=''
 		while [[ $# > 0 ]]; do
