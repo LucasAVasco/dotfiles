@@ -24,11 +24,47 @@ shift
 
 case "$main_command" in
 	unpack)
-		aunpack -e "$@"
+		aunpack -e "${@/#/.\/}"
 		;;
 
 	pack)
-		apack "$@"
+		format=''
+		output=''
+		while [[ $# > 0 ]]; do
+			case "$1" in
+				--format|-f|-F)
+					format="$2"
+					shift 2
+					;;
+
+				--output|-o)
+					output="$2"
+					shift 2
+					;;
+
+				--)
+					shift
+					break
+					;;
+
+				*)
+					break
+					;;
+			esac
+		done
+
+		# Default values
+		if [[ -z "$format" ]]; then
+			format=zip
+		fi
+
+		if [[ -z "$output" ]]; then
+			output="${1##*/}"
+			output="${output%%.*}"
+		fi
+
+		# Compact
+		apack --format "$format" "${output/#/.\/}" -- "${@/#/.\/}"
 		;;
 
 	ls)
