@@ -125,13 +125,13 @@ action=$(notify-send "Screenshot take" "$message" ${action_args[@]})
 
 case "$action" in
 	view)
-		gthumb "$image_file"
-		linux_clipboard_copy -t image/png < "$image_file"
+		gthumb "$effective_output_file"
+		linux_clipboard_copy -t image/png < "$effective_output_file"
 		;;
 
 	edit)
-		gimp "$image_file"
-		linux_clipboard_copy -t image/png < "$image_file"
+		gimp "$effective_output_file"
+		linux_clipboard_copy -t image/png < "$effective_output_file"
 		;;
 
 	ocr) # Convert the image to text
