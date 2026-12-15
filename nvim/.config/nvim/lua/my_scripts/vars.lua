@@ -97,6 +97,12 @@ MYVAR.formatter = {
 	disabled_filetypes = {},
 }
 
+MYVAR.python = {
+	-- Default line size value is compatible with Black and Ruff
+
+	line_length = 88, -- Max line size as specified by E501 (https://docs.astral.sh/ruff/rules/line-too-long/)
+}
+
 ---Configure which buffers automatically receive Go template Tree-sitter highlighting and LSP support.
 MYVAR.gotmpl = {
 	---Filetypes to enable Go template support on (e.g. `'yaml'`, `'toml'`, `'dockerfile'`).
