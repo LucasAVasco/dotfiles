@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Close KDE Connect
+Comment=Stops all processes related to KDE Connect
+Categories=Qt;KDE;Network
+Icon=kdeconnect
+Exec=kdeconnect-close
+Terminal=false
