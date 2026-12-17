@@ -1,0 +1,5 @@
+#!/bin/bash
+#
+# Opens the default GUI file manager in the provided folders. Create a new process in the background.
+
+run-detached default_graphical_file_manager_synced "$@"
