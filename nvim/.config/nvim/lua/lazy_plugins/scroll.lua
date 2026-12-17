@@ -27,6 +27,8 @@ return {
 			},
 		},
 
+		---@module 'scrollbar.types'
+		---@type ScrollbarUserConfig
 		opts = {
 			exclude = {
 				filetypes = MYVAR.utilities_ft,
