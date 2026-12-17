@@ -6,6 +6,7 @@ local keys = {}
 
 local NONE = 'NONE'
 local LEADER <const> = 'LEADER'
+local LEADER_SHIFT <const> = 'LEADER|SHIFT'
 -- local LEADER_CTRL <const> = 'LEADER|CTRL'
 local CTRL <const> = 'CTRL'
 local ALT <const> = 'ALT'
@@ -189,6 +190,7 @@ keys = {
 		action = action.ActivateCopyMode,
 	},
 	{ key = 'y', mods = LEADER, action = wezterm.action({ EmitEvent = 'copy-last-output' }) },
+	{ key = 'y', mods = LEADER_SHIFT, action = wezterm.action({ EmitEvent = 'copy-last-output-with-command' }) },
 	-- Quick select
 	{
 		key = 'f',
