@@ -8,6 +8,9 @@ fi
 # Add the prompt start and end escape sequences to the prompt
 PROMPT="%{$(print -n "\033]133;N\007")%}""$PROMPT""%{$(print -n "\033]133;B\007")%}"
 
+# Mark the continuation prompt (multi-line commands) as a secondary prompt, so each continuation line is its own input
+PS2="%{$(print -n "\033]133;P;k=s\007")%}""$PS2""%{$(print -n "\033]133;B\007")%}"
+
 function __semantic_prompt_start_output() {
 	# End of input and start of output
 	print -n "\033]133;C\007"
