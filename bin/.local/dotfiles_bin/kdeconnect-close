@@ -1,0 +1,6 @@
+#!/bin/bash
+#
+# Stops all processes related to KDE Connect
+
+killall -u "$USER" -e kdeconnectd kdeconnect-indicator kdeconnect-settings kdeconnect-app kdeconnect-sms || \
+	echo 'Some KDE Connect processes was not running'
