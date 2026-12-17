@@ -19,3 +19,9 @@ command! extract : !archive unpack %"f 2>/dev/null &
 
 " Compact selected files in a single archive. You must provide the output format and the output file (the extension is automatically added).
 command! compact :!sh -c '$HOME/.config/vifm/internal/scripts/compact.sh "$@"' _ %a -- %"f >/dev/null 2>&1 &
+
+" Drag all files at once (exit on first drop)
+command! drag :!dragon-drop --all --and-exit %"f &
+
+" Drag files individually
+command! drag! :!dragon-drop %"f &
