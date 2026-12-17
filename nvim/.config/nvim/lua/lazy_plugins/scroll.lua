@@ -32,6 +32,13 @@ return {
 		opts = {
 			exclude = {
 				filetypes = MYVAR.utilities_ft,
+
+				when = function(ctx)
+					local win = ctx.winid
+
+					-- Disables when window is smaller than 80 characters
+					return vim.api.nvim_win_get_width(win) < 80
+				end,
 			},
 
 			providers = {
