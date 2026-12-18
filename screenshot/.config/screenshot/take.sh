@@ -18,11 +18,10 @@
 # - slurp (Wayland, interactive screenshot)
 # - My 'clipboard/.config/clipboard/copy.sh' script (copy to clipboard)
 
+source ~/.local/lib/dotfiles/bash/strict.sh
 source ~/.local/lib/dotfiles/bash/linux/clipboard.sh
 source ~/.local/lib/dotfiles/bash/linux/session.sh
 source ~/.local/lib/dotfiles/bash/security/external_software.sh
-
-set -e
 
 output_file=''
 interactive='n'
