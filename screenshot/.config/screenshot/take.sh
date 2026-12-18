@@ -18,9 +18,9 @@
 # - slurp (Wayland, interactive screenshot)
 # - My 'clipboard/.config/clipboard/copy.sh' script (copy to clipboard)
 
-source ~/.local/lib/dotfiles/bash/linux/session.sh
-
 source ~/.local/lib/dotfiles/bash/linux/clipboard.sh
+source ~/.local/lib/dotfiles/bash/linux/session.sh
+source ~/.local/lib/dotfiles/bash/security/external_software.sh
 
 set -e
 
@@ -111,7 +111,10 @@ else
 fi
 
 # Notifies
-action_args=(--action=view=View --action=edit=Edit --action=ocr=OCR)
+action_args=(--action=view=View --action=edit=Edit)
+if [[ "$security_external_software_allowed" == y ]]; then
+	action_args+=(--action=ocr=OCR)
+fi
 if [[ "$auto_delete_output_file" == n && "$save2clipboard" == y ]]; then
 	message="Copied to clipboard and saved to: '$effective_output_file'"
 elif [[ "$auto_delete_output_file" == n ]]; then
