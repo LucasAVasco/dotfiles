@@ -3,7 +3,7 @@
 # Dialog library. Supports both TUI and Rofi as user interface, depending on the environment.
 
 # Checks if the current shell is interactive.
-if [[ "$INTERACTIVE_SHELL" == y ]]; then
+if [[ "${INTERACTIVE_SHELL:-}" == y ]]; then
 	__dialog_is_in_tty='y'
 else
 	__dialog_is_in_tty='n'
