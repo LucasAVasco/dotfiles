@@ -158,9 +158,9 @@ case "$session_type" in
 
 	wayland)
 		if [[ $output_to_file == y ]]; then
-			wl-paste $clipboard_type_option > "$output_file"
+			wl-paste --no-newline $clipboard_type_option > "$output_file"
 		else
-			wl-paste $clipboard_type_option
+			wl-paste --no-newline $clipboard_type_option
 		fi
 		;;
 
