@@ -16,15 +16,14 @@ sync_clipboard_send() {
 	fi
 
 	# Removes the fifo on exit
-	trap "rm '$clipboard_fifo'" EXIT
+	trap "rm \"$clipboard_fifo\"" EXIT
 
 	# Creates the fifo
 	mkfifo "$clipboard_fifo"
 	chmod g=r "$clipboard_fifo"
 
 	# Sends the clipboard
-	local content=$(clip-paste)
-	printf "%s" "$content" > "$clipboard_fifo" &
+	clip-paste -o "$clipboard_fifo" &
 
 	# Notifies the user
 	notify-send -t 30000 -A Abort=abort -a "Clipboard sync" \
@@ -34,13 +33,11 @@ sync_clipboard_send() {
 
 # Receive the clipboard from the sync folder.
 sync_clipboard_receive() {
-	local content=$(cat "$clipboard_fifo")
-
 	# Removes the clipboard content after exit
 	trap clip-clean EXIT
 
 	# Copies to the clipboard
-	printf "%s" "$content" | clip-copy -c 30
+	cat "$clipboard_fifo" | clip-copy -c 30
 
 	# Notifies the user
 	notify-send -t 30000 -A Clear=clear -a "Clipboard sync"  \
