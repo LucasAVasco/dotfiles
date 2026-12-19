@@ -6,7 +6,7 @@
 	after `mason.nvim` setup (call to `require('mason')`)
 ]]
 
--- #region API to ensure that a `mason.nvim` package is installed
+-- API to ensure that a `mason.nvim` package is installed {{{
 
 ---@type string[]
 local mason_packages_to_install = {}
@@ -59,7 +59,7 @@ function MYPLUGFUNC.ensure_mason_packages_are_installed(packages)
 	end
 end
 
--- #endregion
+-- }}}
 
 return {
 	{
