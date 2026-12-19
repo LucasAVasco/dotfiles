@@ -124,10 +124,14 @@ return {
 				end)
 			end
 
+			---LSP servers already lazy loaded (avoids duplicated auto-commands)
+			---@type table<string, boolean>
+			local lazy_loaded_lsp_servers = {}
+
 			---Lazy load the LSP server configuration (only sets up the LSP server when a match file type is found)
 			---@param lsp_server_name string Name of the server. Same values used in `require('lspconfig')[lsp_server_name]`.
 			local function lazy_load_lsp_server(lsp_server_name)
-				if should_abort_lsp_config(lsp_server_name) then
+				if lazy_loaded_lsp_servers[lsp_server_name] or should_abort_lsp_config(lsp_server_name) then
 					return
 				end
 
@@ -150,12 +154,30 @@ return {
 					if type(filetypes) == 'table' and type(append_filetypes) == 'table' then
 						MYFUNC.array_concat(filetypes, append_filetypes)
 					else
+						---@type '*'
 						filetypes = '*'
 					end
 				end
 
+				lazy_loaded_lsp_servers[lsp_server_name] = true
+
 				-- Maps the LSP server to the file types
 				MYPLUGVAR.lsp_filetypes[lsp_server_name] = filetypes
+
+				-- Already opened buffers with a matching file type (e.g. the server was loaded after a Mason registry update)
+				for _, buf_id in ipairs(vim.api.nvim_list_bufs()) do
+					local buf_filetype = vim.bo[buf_id].filetype
+					if
+						vim.api.nvim_buf_is_loaded(buf_id)
+						and buf_filetype ~= ''
+						and (
+							filetypes == '*' or vim.tbl_contains(filetypes --[[@as table]], buf_filetype)
+						)
+					then
+						enable_lsp_server(lsp_server_name)
+						return
+					end
+				end
 
 				-- Automatically starts the LSP server for the file types
 				vim.api.nvim_create_autocmd('FileType', {
@@ -167,10 +189,19 @@ return {
 				})
 			end
 
-			local installed_mason_lsp_servers = mason_lspconfig.get_installed_servers()
-			for _, lsp_server_name in ipairs(installed_mason_lsp_servers) do
-				lazy_load_lsp_server(lsp_server_name)
+			local function lazy_load_installed_mason_lsp_servers()
+				for _, lsp_server_name in ipairs(mason_lspconfig.get_installed_servers()) do
+					lazy_load_lsp_server(lsp_server_name)
+				end
 			end
+
+			lazy_load_installed_mason_lsp_servers()
+
+			-- Mason registries loaded in background (e.g. local registries) may add new LSP servers. Scheduled to run after
+			-- 'mason-lspconfig' clears its package-to-server cache (handler order is not guaranteed)
+			require('mason-registry'):on('update:success', function()
+				vim.schedule(lazy_load_installed_mason_lsp_servers)
+			end)
 
 			for _, lsp_server_name in ipairs(require('my_configs.LSP.auto-config')) do
 				lazy_load_lsp_server(lsp_server_name)
