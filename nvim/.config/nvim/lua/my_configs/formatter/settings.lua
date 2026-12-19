@@ -16,12 +16,13 @@ local Config = {
 		cpp = { 'clang-format' },
 		rust = { 'rustfmt' },
 		cmake = { 'cmake_format' },
-		python = { 'ruff_format' },
+		python = { 'ruff_format', 'ruff_organize_imports' },
 	},
 
 	---@type table<string, string[]> Map each 'conform.nvim' formatter to a list of 'Mason.nvim' packages to install
 	conform2mason = {
 		ruff_format = { 'ruff' },
+		ruff_organize_imports = { 'ruff' },
 	},
 
 	---@type string[] List of code formatters that should not notify the user if they can not be installed automatically with 'mason.nvim'
