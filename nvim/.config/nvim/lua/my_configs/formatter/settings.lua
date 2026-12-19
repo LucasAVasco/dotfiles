@@ -19,6 +19,11 @@ local Config = {
 		python = { 'ruff_format' },
 	},
 
+	---@type table<string, string[]> Map each 'conform.nvim' formatter to a list of 'Mason.nvim' packages to install
+	conform2mason = {
+		ruff_format = { 'ruff' },
+	},
+
 	---@type string[] List of code formatters that should not notify the user if they can not be installed automatically with 'mason.nvim'
 	no_notify_if_can_not_install = {
 		'gofmt',

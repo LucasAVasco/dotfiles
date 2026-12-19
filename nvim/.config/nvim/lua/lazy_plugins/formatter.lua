@@ -145,11 +145,6 @@ return {
 			---@type string[]
 			local ft_ignore_installation = {}
 
-			---Convert formatter name from the `conform.nvim` specification to `mason.nvim` specification
-			---0 as the name means that there are not a `mason.nvim` equivalent to the formatter
-			---@type table<string, string|0>
-			local conform2mason = {}
-
 			vim.api.nvim_create_autocmd('BufWritePre', {
 				callback = function(arguments)
 					-- Buffer information
@@ -167,14 +162,14 @@ return {
 
 					-- Installation
 					for _, conform_name in ipairs(this_ft_formatter) do
-						local mason_name = conform2mason[conform_name] or conform_name
+						local mason_packages = settings.conform2mason[conform_name] or { conform_name }
 
-						if type(mason_name) ~= 'number' then
-							if mason_reg.has_package(mason_name) then
-								MYPLUGFUNC.ensure_mason_package_installed(mason_name)
-							elseif not vim.tbl_contains(settings.no_notify_if_can_not_install, mason_name) then
+						for _, mason_package in ipairs(mason_packages) do
+							if mason_reg.has_package(mason_package) then
+								MYPLUGFUNC.ensure_mason_package_installed(mason_package)
+							elseif not vim.tbl_contains(settings.no_notify_if_can_not_install, mason_package) then
 								vim.notify(
-									('The formatter "%s" can not be installed with `mason.nvim`'):format(mason_name),
+									('The formatter "%s" can not be installed with `mason.nvim`'):format(mason_package),
 									vim.log.levels.WARN
 								)
 							end
