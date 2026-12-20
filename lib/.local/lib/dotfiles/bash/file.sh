@@ -82,3 +82,31 @@ file_replace_block() {
 	echo "y"
 	return 0
 }
+
+# Sets (insert/update) the first block of lines delimited by start_regex and end_regex (inclusive).
+#
+# Replaces the block if it exists. Otherwise, appends the replacement text to the end of the file. The file is created if it does not
+# exist. The replacement text should contain the delimiter lines, so the block can be found and updated later.
+#
+# $1: target file path.
+# $2: start regex (grep regex).
+# $3: end regex (grep regex).
+# $4: replacement text.
+#
+# Prints 'y' if the block was found and replaced, or 'n' if it was appended.
+file_set_block() {
+	local file="${1:?Missing target file path}"
+	local replacement="${4-}"
+
+	[[ -e "$file" ]] || touch "$file"
+
+	# Run in a sub-shell because `file_replace_block` sets a RETURN trap
+	local replaced
+	replaced=$(file_replace_block "$@") || return 1
+
+	if [[ "$replaced" == n ]]; then
+		printf '%s\n' "$replacement" >> "$file"
+	fi
+
+	echo "$replaced"
+}
