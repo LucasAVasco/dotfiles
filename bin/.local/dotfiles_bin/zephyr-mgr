@@ -1,0 +1,639 @@
+#!/bin/bash
+#
+# Script to manage Zephyr RTOS workspaces.
+#
+# Each Zephyr version is installed in its own directory (`~/.zephyrproject/<version>/`) with:
+#
+# * `install/`: the West workspace, with a Python virtual environment in `install/.venv/`.
+# * `sdk/`: the Zephyr SDK toolchains.
+#
+# Only the West projects (packages) marked as installed are downloaded. The full manifest is kept in `zephyr/west-backup.yml` and
+# `zephyr/west.yml` is generated from it with the installed packages only (listed in `zephyr/installed.txt`).
+#
+# The `~/.zephyrproject/last_used` symbolic link points to the last used version. It is the default version of all commands.
+#
+# Dependencies: Python 3, `yq`, `fzf` (interactive package selection) and `direnv` (only for `use --direnv`).
+
+source ~/.local/lib/dotfiles/bash/strict.sh
+
+source ~/.local/lib/dotfiles/bash/direnv.sh
+source ~/.local/lib/dotfiles/bash/file.sh
+source ~/.local/lib/dotfiles/bash/help.sh
+source ~/.local/lib/dotfiles/bash/validate.sh
+
+# Command substitutions must also abort on errors
+shopt -s inherit_errexit
+
+help_handle y "$@" <<EOF
+	Manage Zephyr RTOS workspaces (one per version).
+
+	Usage:
+		zephyr-mgr <command> [arguments]
+
+	Commands that create or select a version:
+		init <version>
+			Create a workspace for a Zephyr version (a Git revision, like 'v4.2.0') and select it as the last used version.
+			No package is installed: use the 'install' command after this one.
+
+		use [--direnv] <version>
+			Select a version as the last used one and export it to CMake ('west zephyr-export').
+			--direnv: also add the version environment variables to the '.envrc' file of the current directory.
+
+		versions
+			List the installed versions. The last used one is marked with '*'.
+
+		remove-version | rm-version | del-version | delete-version <version>
+			Delete a version, including its SDK.
+
+	Commands that manage the packages of a version (the last used one by default):
+		list [-v <version>] [installed | available]
+			List the installed packages (default) or the ones that can be installed.
+
+		install | add [-v <version>] [package...]
+			Install the packages. Without arguments, select them with 'fzf'.
+
+		remove | rm | del | delete [-v <version>] [package...]
+			Remove the packages. Without arguments, select them with 'fzf'.
+
+		mark-install | mark-add [-v <version>] [package...]
+			Like 'install', but only mark the packages. Run 'update' to download them.
+
+		mark-remove | mark-rm | mark-del | mark-delete [-v <version>] [package...]
+			Like 'remove', but only unmark the packages. Run 'update' to apply.
+
+		update [-v <version>]
+			Update the workspace ('west update') and the Python dependencies of the installed packages.
+
+		sdk install [-v <version>] <target...>
+			Install the Zephyr SDK toolchains of the targets (like 'arm-zephyr-eabi').
+
+	Version flag:
+		-v | --version <version> | --version=<version>
+			Run the command on this version instead of the last used one. Does not change the last used version. Can be placed
+			anywhere in the command arguments. Arguments after '--' are never parsed as flags.
+EOF
+
+# Constants and options {{{
+
+zephyr_root="$HOME/.zephyrproject"
+last_used_link="$zephyr_root/last_used"
+
+# Workspace files, relative to the installation directory
+installed_packages_file='zephyr/installed.txt'
+west_file='zephyr/west.yml'
+west_backup_file='zephyr/west-backup.yml'
+
+# Selected version. Commands that receive a version overwrite it (see `set_version`)
+version='last_used'
+
+# Packages changed by the last call to `mark_packages`
+changed_packages=''
+
+# Arguments left by the last call to `parse_version_flag`
+remaining_args=()
+
+# }}}
+
+# Paths of the selected version {{{
+
+# stdout: directory of the selected version.
+get_version_dir() {
+	printf '%s' "$zephyr_root/$version"
+}
+
+# stdout: directory of the West workspace of the selected version.
+get_install_dir() {
+	printf '%s' "$zephyr_root/$version/install"
+}
+
+# stdout: Zephyr repository of the selected version (the `ZEPHYR_BASE`).
+get_base_dir() {
+	printf '%s' "$zephyr_root/$version/install/zephyr"
+}
+
+# stdout: directory of the Zephyr SDK of the selected version.
+get_sdk_dir() {
+	printf '%s' "$zephyr_root/$version/sdk"
+}
+
+# }}}
+
+# Version management {{{
+
+# Select a version provided by the user. Exits with an error if the name is not valid.
+#
+# The name is used in paths removed with `rm -rf`, so it can not be empty, contain a slash or be a special directory name.
+#
+# $1: version name.
+set_version() {
+	local name="$1"
+
+	if [[ -z "$name" || "$name" == */* || "$name" == . || "$name" == .. || "$name" == last_used ]]; then
+		echo "Invalid version name: '$name'" >&2
+		exit 1
+	fi
+
+	version="$name"
+}
+
+# Replace 'last_used' by the real version name. Exits with an error if there is not a last used version.
+#
+# Ensures that the paths saved by other tools (CMake package registry, '.envrc' files) do not change when another version is selected.
+resolve_version() {
+	if [[ "$version" != last_used ]]; then
+		return
+	fi
+
+	if [[ ! -L "$last_used_link" || ! -d "$last_used_link" ]]; then
+		echo "There is not a last used Zephyr version. Run 'zephyr-mgr init <version>' or 'zephyr-mgr use <version>' first." >&2
+		exit 1
+	fi
+
+	version="$(basename "$(readlink -f "$last_used_link")")"
+}
+
+# Exits with an error if the selected version is not installed.
+require_version_installed() {
+	resolve_version
+
+	if [[ ! -d "$(get_install_dir)/.west" ]]; then
+		echo "Zephyr version '$version' is not installed. Run 'zephyr-mgr init $version' first." >&2
+		exit 1
+	fi
+}
+
+# Point the 'last_used' link to the selected version.
+update_last_used_version() {
+	# `-n` replaces the link itself instead of creating a new link inside the directory it points to
+	ln -sfn "$(get_version_dir)" "$last_used_link"
+}
+
+# Enter the workspace directory and activate its Python virtual environment. Does not check if the workspace exists.
+activate_workspace() {
+	local install_dir
+	install_dir="$(get_install_dir)"
+
+	cd "$install_dir"
+	export ZEPHYR_BASE
+	ZEPHYR_BASE="$(get_base_dir)"
+	source "$install_dir/.venv/bin/activate"
+}
+
+# Enter the workspace of the selected version and activate its Python virtual environment. Exits with an error if it is not installed.
+change_to_workspace() {
+	require_version_installed
+	activate_workspace
+}
+
+# }}}
+
+# Package management {{{
+#
+# These functions must run inside the workspace (see `change_to_workspace`).
+
+# Run a yq expression against the full West manifest (backup file).
+#
+# The expression can use the `$installed` variable: the list of installed package names.
+#
+# $1: yq expression.
+#
+# stdout: yq output.
+yq_on_manifest() {
+	local expression="$1"
+
+	[[ -f "$installed_packages_file" ]] || touch "$installed_packages_file"
+
+	INSTALLED="$(cat "$installed_packages_file")" yq "
+		(strenv(INSTALLED) | split(\"\n\")) as \$installed |
+		$expression
+	" "$west_backup_file"
+}
+
+# stdout: installed packages (one per line).
+list_installed_packages() {
+	yq_on_manifest '.manifest.projects[] | select(.name as $n | $installed | any_c(. == $n)) | .name'
+}
+
+# stdout: packages that are not installed (one per line).
+list_not_installed_packages() {
+	yq_on_manifest '.manifest.projects[] | select(.name as $n | $installed | any_c(. == $n) | not) | .name'
+}
+
+# Generate the West manifest with only the installed packages.
+update_west_file() {
+	yq_on_manifest '.manifest.projects |= map(select(.name as $n | $installed | any_c(. == $n)))' > "$west_file"
+}
+
+# Let the user select packages with `fzf`. Cancelling the selection is not an error.
+#
+# $1: `fzf` header.
+# $2..n: command that lists the packages to select from.
+#
+# stdout: selected packages (one per line). Empty if cancelled.
+select_packages_with_fzf() {
+	local header="$1"
+	shift
+
+	local status=0
+	"$@" | fzf --multi --header="$header" || status=$?
+
+	# 1: no match. 130: cancelled by the user
+	if (( status == 1 || status == 130 )); then
+		return 0
+	fi
+
+	return "$status"
+}
+
+# Filter the packages provided by the user. Exits with an error if a package does not exist in the manifest.
+#
+# $1: action. 'install' keeps only the packages that are not installed, 'remove' keeps only the installed ones.
+# $2..n: package names.
+#
+# stdout: filtered packages (one per line, no duplicates).
+filter_package_args() {
+	local action="$1"
+	shift
+
+	declare -A available_packages=()
+	declare -A installed_packages=()
+	declare -A selected_packages=()
+	local package
+
+	while IFS= read -r package; do
+		[[ -n "$package" ]] && available_packages["$package"]=1
+	done < <(yq -r '.manifest.projects[].name' "$west_backup_file")
+
+	while IFS= read -r package; do
+		[[ -n "$package" ]] && installed_packages["$package"]=1
+	done < <(list_installed_packages)
+
+	for package in "$@"; do
+		if [[ ! -v "available_packages[$package]" ]]; then
+			echo "Unknown package: '$package'" >&2
+			exit 1
+		fi
+
+		case "$action" in
+			install)
+				[[ -v "installed_packages[$package]" ]] || selected_packages["$package"]=1
+				;;
+
+			remove)
+				[[ -v "installed_packages[$package]" ]] && selected_packages["$package"]=1
+				;;
+		esac
+	done
+
+	if (( ${#selected_packages[@]} > 0 )); then
+		printf '%s\n' "${!selected_packages[@]}"
+	fi
+}
+
+# Mark (install) or unmark (remove) packages in the installed packages file. Does not download or remove any file.
+#
+# Sets `changed_packages` to the packages that were really marked or unmarked (one per line).
+#
+# $1: action. 'install' or 'remove'.
+# $2..n: package names. If empty, the user selects them with `fzf`.
+mark_packages() {
+	local action="$1"
+	shift
+
+	change_to_workspace
+
+	# Packages to change
+	local packages
+	if (( $# > 0 )); then
+		packages="$(filter_package_args "$action" "$@")"
+	elif [[ "$action" == install ]]; then
+		packages="$(select_packages_with_fzf 'Packages to install' list_not_installed_packages)"
+	else
+		packages="$(select_packages_with_fzf 'Packages to remove' list_installed_packages)"
+	fi
+
+	changed_packages="$packages"
+	if [[ -z "$packages" ]]; then
+		return
+	fi
+
+	# Write to a temporary file and move it, so the file is never left half written
+	local tmp_file
+	tmp_file="$(mktemp "$installed_packages_file.XXXXXX")"
+
+	if [[ "$action" == install ]]; then
+		# Append without empty lines or duplicates
+		{
+			cat "$installed_packages_file"
+			printf '%s\n' "$packages"
+		} | awk 'NF && !seen[$0]++' > "$tmp_file"
+	else
+		# `grep` fails if all lines are removed
+		grep -vxF -f <(printf '%s\n' "$packages") "$installed_packages_file" > "$tmp_file" || true
+	fi
+
+	mv "$tmp_file" "$installed_packages_file"
+}
+
+# Download the installed packages and their Python dependencies.
+update_workspace_packages() {
+	change_to_workspace
+	update_west_file
+	west update
+	west packages pip --install
+}
+
+# }}}
+
+# Common flags {{{
+
+# Parse the version flag (`-v <version>`, `--version <version>` or `--version=<version>`) and select that version.
+#
+# The flag can be anywhere in the arguments. Arguments after `--` are never parsed as flags. Exits with an error if the flag has not a
+# value or the version name is not valid.
+#
+# $1..n: command arguments.
+#
+# Sets `remaining_args` to the arguments without the flag (and without the first `--`).
+parse_version_flag() {
+	remaining_args=()
+
+	while (( $# > 0 )); do
+		case "$1" in
+			-v | --version)
+				if (( $# < 2 )); then
+					echo "Missing value of the '$1' flag." >&2
+					exit 1
+				fi
+
+				set_version "$2"
+				shift 2
+				;;
+
+			--version=*)
+				set_version "${1#--version=}"
+				shift
+				;;
+
+			--)
+				shift
+				remaining_args+=("$@")
+				break
+				;;
+
+			*)
+				remaining_args+=("$1")
+				shift
+				;;
+		esac
+	done
+}
+
+# }}}
+
+# Commands {{{
+
+# $1: version.
+init_cmd() {
+	set_version "$1"
+
+	if [[ -e "$(get_version_dir)" ]]; then
+		echo "Zephyr version '$version' already exists. Remove it first with 'zephyr-mgr remove-version $version'." >&2
+		exit 1
+	fi
+
+	local install_dir
+	install_dir="$(get_install_dir)"
+	mkdir -p "$install_dir"
+
+	# Python virtual environment with West
+	python3 -m venv "$install_dir/.venv"
+	activate_workspace
+	pip install west
+
+	# West workspace. Keep a backup of the full manifest and start without installed packages
+	west init --mr "$version" "$install_dir"
+	cp "$west_file" "$west_backup_file"
+	touch "$installed_packages_file"
+
+	update_last_used_version
+}
+
+# $1: 'installed' (default) or 'available'.
+list_cmd() {
+	local which="${1:-installed}"
+
+	change_to_workspace
+
+	case "$which" in
+		installed)
+			list_installed_packages
+			;;
+
+		available)
+			list_not_installed_packages
+			;;
+
+		*)
+			echo "Unknown list type: '$which'. Expected 'installed' or 'available'." >&2
+			exit 1
+			;;
+	esac
+}
+
+# $1: action. 'install' or 'remove'.
+# $2..n: package names. If empty, the user selects them with `fzf`.
+change_packages_cmd() {
+	mark_packages "$@"
+
+	# Avoid a slow `west update` if nothing changed
+	if [[ -n "$changed_packages" ]]; then
+		update_workspace_packages
+	fi
+}
+
+# $1..n: SDK sub-command and its arguments.
+sdk_cmd() {
+	validate_min_num_args 1 "$@"
+	local sub_command="$1"
+	shift
+
+	case "$sub_command" in
+		install)
+			parse_version_flag "$@"
+			set -- "${remaining_args[@]}"
+			validate_min_num_args 1 "$@"
+
+			local args=()
+			local target
+			for target in "$@"; do
+				args+=(-t "$target")
+			done
+
+			change_to_workspace
+			cd "$(get_base_dir)"
+			west sdk install --install-dir "$(get_sdk_dir)" "${args[@]}"
+			;;
+
+		*)
+			echo "Unknown sdk sub-command: '$sub_command'" >&2
+			exit 1
+			;;
+	esac
+}
+
+# $1: '--direnv' (optional).
+# $2: version.
+use_cmd() {
+	local update_direnv=n
+	if [[ "${1:-}" == --direnv ]]; then
+		update_direnv=y
+		shift
+	fi
+
+	validate_num_args 1 "$@"
+	set_version "$1"
+
+	# `change_to_workspace` changes the current directory
+	local original_dir="$PWD"
+
+	change_to_workspace
+	west zephyr-export
+	update_last_used_version
+
+	if [[ "$update_direnv" == y ]]; then
+		update_direnv_file "$original_dir"
+	fi
+}
+
+# Add (or update) the environment variables of the selected version in the '.envrc' file of the current shell. If there is not one,
+# create it in that directory.
+#
+# $1: directory where the user ran the command.
+update_direnv_file() {
+	cd "$1"
+
+	local direnv_file
+	direnv_file="$(direnv_get_file_path)"
+	if [[ -z "$direnv_file" ]]; then
+		direnv_file='.envrc'
+	fi
+
+	# The delimiter lines are part of the block, so it can be found and updated later
+	local block
+	block="$(
+		echo '# ZEPHYR_ENVS_START'
+		printf 'export ZEPHYR_BASE=%q\n' "$(get_base_dir)"
+		printf 'source %q\n' "$(get_install_dir)/.venv/bin/activate"
+		echo '# ZEPHYR_ENVS_END'
+	)"
+
+	file_set_block "$direnv_file" ZEPHYR_ENVS_START ZEPHYR_ENVS_END "$block" > /dev/null
+	echo "Updated '$direnv_file'. Run 'direnv allow' to load it."
+}
+
+versions_cmd() {
+	local current=''
+	if [[ -L "$last_used_link" ]]; then
+		current="$(basename "$(readlink -f "$last_used_link")")"
+	fi
+
+	local dir name
+	for dir in "$zephyr_root"/*/; do
+		name="$(basename "$dir")"
+		[[ -d "$dir" && "$name" != last_used ]] || continue
+
+		if [[ "$name" == "$current" ]]; then
+			echo "* $name"
+		else
+			echo "  $name"
+		fi
+	done
+}
+
+# $1: version.
+remove_version_cmd() {
+	set_version "$1"
+
+	local version_dir
+	version_dir="$(get_version_dir)"
+
+	if [[ ! -d "$version_dir" ]]; then
+		echo "Zephyr version '$version' is not installed." >&2
+		exit 1
+	fi
+
+	# Do not leave a broken 'last_used' link
+	if [[ -L "$last_used_link" && "$(readlink -f "$last_used_link")" == "$(readlink -f "$version_dir")" ]]; then
+		rm "$last_used_link"
+	fi
+
+	rm -rf "$version_dir"
+}
+
+# }}}
+
+main_command="$1"
+shift
+
+# Commands that accept the version flag
+case "$main_command" in
+	list | install | add | remove | rm | del | delete | mark-install | mark-add | mark-remove | mark-rm | mark-del | mark-delete | update)
+		parse_version_flag "$@"
+		set -- "${remaining_args[@]}"
+		;;
+esac
+
+case "$main_command" in
+	init)
+		validate_num_args 1 "$@"
+		init_cmd "$1"
+		;;
+
+	use)
+		use_cmd "$@"
+		;;
+
+	versions)
+		versions_cmd
+		;;
+
+	remove-version | rm-version | del-version | delete-version)
+		validate_num_args 1 "$@"
+		remove_version_cmd "$1"
+		;;
+
+	list)
+		list_cmd "$@"
+		;;
+
+	install | add)
+		change_packages_cmd install "$@"
+		;;
+
+	remove | rm | del | delete)
+		change_packages_cmd remove "$@"
+		;;
+
+	mark-install | mark-add)
+		mark_packages install "$@"
+		;;
+
+	mark-remove | mark-rm | mark-del | mark-delete)
+		mark_packages remove "$@"
+		;;
+
+	update)
+		validate_num_args 0 "$@"
+		update_workspace_packages
+		;;
+
+	sdk)
+		sdk_cmd "$@"
+		;;
+
+	*)
+		echo "Unknown command: '$main_command'. Run 'zephyr-mgr --help' to see the available commands." >&2
+		exit 1
+		;;
+esac
