@@ -1,0 +1,24 @@
+#!/bin/bash
+#
+# Unlink a cargo package. Equivalent to 'cargo link --unlink'.
+
+source ~/.local/lib/dotfiles/bash/strict.sh
+
+source ~/.local/lib/dotfiles/bash/help.sh
+
+# Cargo sets the CARGO environment variable and adds the subcommand name as the first argument of the script. Need to remove the environment
+# variable to avoid its propagation to children processes and remove the 'unlink' argument to avoid unlinking it
+if [[ -n "${CARGO:-}" && "$1" == 'unlink' ]]; then
+	unset CARGO
+	shift 1
+fi
+
+help_handle y "$@" <<EOF
+	Unlink a cargo package. Equivalent to 'cargo link --unlink'.
+
+	Help of 'cargo link':
+
+	@help-eval:cargo link --help
+EOF
+
+exec cargo-link --unlink "$@"
