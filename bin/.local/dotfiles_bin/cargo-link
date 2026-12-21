@@ -1,0 +1,147 @@
+#!/bin/bash
+#
+# Links/unlinks a cargo package. Overrides a package locally in the current project, or globally for all projects.
+
+source ~/.local/lib/dotfiles/bash/strict.sh
+
+source ~/.local/lib/dotfiles/bash/help.sh
+
+# Cargo sets the CARGO environment variable and adds the subcommand name as the first argument of the script. Need to remove the environment
+# variable to avoid its propagation to children processes and remove the 'link' argument to avoid linking it
+if [[ -n "${CARGO:-}" && "$1" == 'link' ]]; then
+	unset CARGO
+	shift 1
+fi
+
+help_handle y "$@" <<EOF
+	Links/unlinks a cargo package. Overrides a package locally in the current project, or globally for all projects.
+
+	Usage: cargo link [-u|--unlink] [-g|--global] [--] [directories...]
+
+	Flags:
+		-u|--unlink   Unlink a package instead of linking it.
+		-g|--global   Overrides globally (all rust projects) instead of only for the current one.
+
+	Arguments:
+		directories   Paths to packages to link to the current project (or globally).
+EOF
+
+# Ensure a file and its parent folder exists.
+#
+# $1: file path.
+ensure_file_exist() {
+	local file_path="$1"
+
+	mkdir -p "$(dirname "$file_path")"
+	touch "$file_path"
+}
+
+# Configure a 'patch.crates-io' patch in a Cargo's configuration file. The configuration makes Cargo uses a local version of the provided
+# package instead of downloading it from crates-io.
+#
+# $1: path to the folder of the local version of the package.
+# $2: configuration file. Add the configuration to this file.
+configure_patch(){
+	local package_path="$1"
+	local config_file="$2"
+
+	# Ensures the configuration file exists
+	ensure_file_exist "$config_file"
+
+	# Gets the package's name
+	local package_name="$(yq '.package.name' "$package_path/Cargo.toml")"
+
+	# Adds the patch
+	CRATE="$package_name" LIB_PATH="$package_path" \
+		yq -i '.patch.crates-io[strenv(CRATE)].path = strenv(LIB_PATH)' "$config_file"
+}
+
+# Set the version of a dependency in the configuration file. The package name and version is retrieved from the provided package path.
+#
+# $1: path to the folder of the package.
+# $2: configuration file. Set the version in this configuration file.
+configure_dependency() {
+	local package_path="$1"
+	local config_file="$2"
+
+	# Ensures the configuration file exists
+	ensure_file_exist "$config_file"
+
+	# Gets the package's name
+	local package_name="$(yq '.package.name' "$package_path/Cargo.toml")"
+	local package_version="$(yq '.package.version' "$package_path/Cargo.toml")"
+
+	# Adds the patch
+	CRATE="$package_name" VERSION="$package_version" \
+		yq -i '.dependencies[strenv(CRATE)] = strenv(VERSION)' "$config_file"
+}
+
+# Remove a 'patch.crates-io' patch in a Cargo's configuration file. Remove the configuration related to a local package.
+#
+# $1: path to the folder of the local version of the package.
+# $2: configuration file. Add the configuration to this file.
+remove_patch() {
+	local package_path="$1"
+	local config_file="$2"
+
+	# Ensures the configuration file exists
+	ensure_file_exist "$config_file"
+
+	# Gets the package's name
+	local package_name="$(yq '.package.name' "$package_path/Cargo.toml")"
+
+	# Adds the patch
+	CRATE="$package_name" \
+		yq -i 'del(.patch.crates-io[strenv(CRATE)])' "$config_file"
+}
+
+# Parses command line arguments
+global=n
+unlink=n
+while [[ $# -gt 0 ]]; do
+	case "$1" in
+		--global|-g)
+			global=y
+			shift
+			;;
+
+		--unlink|-u)
+			unlink=y
+			shift
+			;;
+
+		-*)
+			echo "Unknown option: $1" >&2
+			exit 1
+			;;
+
+		--)
+			shift
+			break
+			;;
+
+		*)
+			break
+			;;
+	esac
+done
+
+# Handle provided arguments
+if [[ "$unlink" == n ]]; then
+	if [[ "$global" == y ]]; then
+		configure_patch "${1:-$PWD}" ~/.cargo/config.toml
+	else
+		for package_path in "$@"; do
+			configure_patch "$package_path" .cargo/config.toml
+			configure_dependency "$package_path" Cargo.toml
+		done
+	fi
+else
+	if [[ "$global" == y ]]; then
+		remove_patch "${1:-$PWD}" ~/.cargo/config.toml
+	else
+		for package_path in "$@"; do
+			remove_patch "$package_path" .cargo/config.toml
+		done
+	fi
+fi
