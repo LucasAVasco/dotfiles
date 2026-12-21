@@ -47,6 +47,26 @@ t-cd() {
 	fi
 }
 
+# Run `mv` and change to the destination folder (last argument).
+#
+# $1..(n-1): directories to move.
+# $n: target directory (move other folders to this one).
+mv-cd() {
+	if (( "$#" < 2 )); then
+		echo 'Usage: mv-cd <source...> <dest>' >&2
+		return 1
+	fi
+
+	local abs_dirs=()
+	for dir in "$@"; do
+		abs_dirs+=("$(realpath -m "$dir")")
+	done
+
+	cd / # Change directory to '/', so the current directory can be moved too
+	mv "${abs_dirs[@]}"
+	cd "${abs_dirs[-1]}"
+}
+
 # Git aliases
 
 # This alias is created by 'Oh My Zsh', but I also want it outside of the plugin (make it available to users that can not install external
