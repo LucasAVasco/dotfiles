@@ -23,24 +23,26 @@ nnoremap gnc :execute 'cd' fnameescape(system('NOTIFY_SEND=y nvim-proj pwd-confi
 nnoremap gnp :execute 'cd' fnameescape(system('NOTIFY_SEND=y nvim-proj pwd'))<CR>
 nnoremap gnr :cd $HOME/Repositories/neovim_repos/<CR>
 
-" Tabs
+" Tabs. `syncview` is required because each tab has its own visibility of hidden files
 let g:lasttab = 1
-nnoremap <A-A> :let g:lasttab = tabpagenr() | tabnew<CR>
-nnoremap <esc>] :let g:lasttab = tabpagenr() | tabnext<CR>
-nnoremap <esc>[ :let g:lasttab = tabpagenr() | tabprev<CR>
+nnoremap <A-A> :let g:lasttab = tabpagenr() | tabnew | syncview<CR>
+nnoremap <esc>] :let g:lasttab = tabpagenr() | tabnext | syncview<CR>
+nnoremap <esc>[ :let g:lasttab = tabpagenr() | tabprev | syncview<CR>
 nnoremap <esc>} :let g:lasttab = tabpagenr() | execute 'tabmove' tabpagenr()+1<CR>
 nnoremap <esc>{ :let g:lasttab = tabpagenr() | execute 'tabmove' tabpagenr()-2<CR>
-nnoremap <A-1> :let g:lasttab = tabpagenr() | tabnext 1 <CR>
-nnoremap <A-2> :let g:lasttab = tabpagenr() | tabnext 2 <CR>
-nnoremap <A-3> :let g:lasttab = tabpagenr() | tabnext 3 <CR>
-nnoremap <A-4> :let g:lasttab = tabpagenr() | tabnext 4 <CR>
-nnoremap <A-5> :let g:lasttab = tabpagenr() | tabnext 5 <CR>
-nnoremap <A-6> :let g:lasttab = tabpagenr() | tabnext 6 <CR>
-nnoremap <A-7> :let g:lasttab = tabpagenr() | tabnext 7 <CR>
-nnoremap <A-8> :let g:lasttab = tabpagenr() | tabnext 8 <CR>
-nnoremap <A-9> :let g:lasttab = tabpagenr() | tabnext 9 <CR>
-nnoremap <BS> :let g:nextlasttab = tabpagenr() | execute "tabnext ".g:lasttab | let g:lasttab = g:nextlasttab<cr>
-nnoremap <A-w> :quit<CR>
+nnoremap <A-1> :let g:lasttab = tabpagenr() | tabnext 1 | syncview<CR>
+nnoremap <A-2> :let g:lasttab = tabpagenr() | tabnext 2 | syncview<CR>
+nnoremap <A-3> :let g:lasttab = tabpagenr() | tabnext 3 | syncview<CR>
+nnoremap <A-4> :let g:lasttab = tabpagenr() | tabnext 4 | syncview<CR>
+nnoremap <A-5> :let g:lasttab = tabpagenr() | tabnext 5 | syncview<CR>
+nnoremap <A-6> :let g:lasttab = tabpagenr() | tabnext 6 | syncview<CR>
+nnoremap <A-7> :let g:lasttab = tabpagenr() | tabnext 7 | syncview<CR>
+nnoremap <A-8> :let g:lasttab = tabpagenr() | tabnext 8 | syncview<CR>
+nnoremap <A-9> :let g:lasttab = tabpagenr() | tabnext 9 | syncview<CR>
+nnoremap <BS> :let g:nextlasttab = tabpagenr() | execute "tabnext ".g:lasttab | let g:lasttab = g:nextlasttab | syncview<cr>
+nnoremap <A-w> :quit<CR>:syncview<CR>
+nnoremap gt gt:syncview<CR>
+nnoremap gT gT:syncview<CR>
 
 " I do not like to open the file with 'l' and 'right'
 nnoremap l :if filetype('.', 1) == "dir" | cd %c | endif<CR>
@@ -49,8 +51,34 @@ nnoremap <right> :if filetype('.', 1) == "dir" | cd %c | endif<CR>
 " Search
 nnoremap ch :nohlsearch<CR>
 
-" Hidden files
-nnoremap g. za
+" Hidden files (also updates the directory preview)
+nnoremap za za:syncview<CR>
+nnoremap zo zo:syncview<CR>
+nnoremap zm zm:syncview<CR>
+nnoremap zR zR:syncview<CR>
+nnoremap zM zM:syncview<CR>
+nmap g. za
+
+" Panes. `syncview` is required because each pane has its own visibility of hidden files
+nnoremap <tab> <tab>:syncview<CR>
+nnoremap <c-w>w <c-w>w:syncview<CR>
+nnoremap <c-w><c-w> <c-w><c-w>:syncview<CR>
+nnoremap <c-w>h <c-w>h:syncview<CR>
+nnoremap <c-w><c-h> <c-w><c-h>:syncview<CR>
+nnoremap <c-w>j <c-w>j:syncview<CR>
+nnoremap <c-w><c-j> <c-w><c-j>:syncview<CR>
+nnoremap <c-w>k <c-w>k:syncview<CR>
+nnoremap <c-w><c-k> <c-w><c-k>:syncview<CR>
+nnoremap <c-w>l <c-w>l:syncview<CR>
+nnoremap <c-w><c-l> <c-w><c-l>:syncview<CR>
+nnoremap <c-w>p <c-w>p:syncview<CR>
+nnoremap <c-w><c-p> <c-w><c-p>:syncview<CR>
+nnoremap <c-w>t <c-w>t:syncview<CR>
+nnoremap <c-w><c-t> <c-w><c-t>:syncview<CR>
+nnoremap <c-w>b <c-w>b:syncview<CR>
+nnoremap <c-w><c-b> <c-w><c-b>:syncview<CR>
+nnoremap <c-w>x <c-w>x:syncview<CR>
+nnoremap <c-w><c-x> <c-w><c-x>:syncview<CR>
 
 " Clipboard
 nnoremap <A-p> :!clear && INTERACTIVE_SHELL=y clip-paste --ask-type --ask-out-file<CR>

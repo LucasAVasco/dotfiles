@@ -26,6 +26,10 @@ let &vicmd = $EDITOR
 " Commands
 source $HOME/.config/vifm/commands.vifm
 
+" Keep the directory preview in sync with the visibility of hidden files
+syncdots
+autocmd DirEnter *,/ :syncdots
+
 " Key-maps
 " NOTE(LucasAVasco): must be sourced after the commands because some key-maps use my custom commands
 source $HOME/.config/vifm/keymaps.vifm

@@ -1,6 +1,7 @@
 " Directory previewer
-fileviewer */ eza --color=always --icons=always --group-directories-first %c
-fileviewer .*/ eza --color=always --icons=always --group-directories-first %c
+" `$VIFM_LS_ALL` is set by the `syncdots` command. '%pu' disables the preview cache, otherwise toggling hidden files shows old previews
+fileviewer */ eza --color=always --icons=always --group-directories-first $VIFM_LS_ALL %c %pu
+fileviewer .*/ eza --color=always --icons=always --group-directories-first $VIFM_LS_ALL %c %pu
 
 " Text file previewer
 fileviewer <text/*> bat --color always --style plain %c

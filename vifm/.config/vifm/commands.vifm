@@ -14,6 +14,12 @@ command! filechooser : execute 'cd' fnameescape(system('file-chooser --tui --onl
 command! zoxide : execute 'cd' fnameescape(system('zoxide-chooser --echo-on-abort %"d'))
 	\| !echo -ne ""
 
+" Make the directory preview show hidden files only when they are visible in Vifm
+command! syncdots : if &dotfiles | let $VIFM_LS_ALL = '--almost-all' | else | let $VIFM_LS_ALL = '' | endif
+
+" Same as `syncdots`, but also redraws the preview. Use it in key-maps that toggle hidden files or switch to another pane or tab
+command! syncview : syncdots | redraw
+
 " Extract selected archives
 command! extract : !archive unpack %"f 2>/dev/null &
 
