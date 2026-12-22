@@ -101,6 +101,7 @@ return {
 		---@type MasonSettings
 		opts = {
 			registries = {
+				'file:' .. MYPATHS.config .. '/mason-registry/',
 				'github:mason-org/mason-registry',
 			},
 		},

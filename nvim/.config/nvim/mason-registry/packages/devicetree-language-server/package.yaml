@@ -1,0 +1,16 @@
+---
+name: devicetree-language-server
+description: Language server for Devicetree Source (.dts, .dtsi) files.
+homepage: https://github.com/kylebonnici/dts-lsp
+licenses:
+  - Apache-2.0
+languages:
+  - DTS
+categories:
+  - LSP
+
+source:
+  id: pkg:npm/devicetree-language-server@0.15.1
+
+bin:
+  devicetree-language-server: npm:devicetree-language-server
