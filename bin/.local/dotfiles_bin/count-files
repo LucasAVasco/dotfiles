@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Recursively list directories and count their files."""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import TextIO
+
+
+def count_files(
+    directory: Path,
+    *,
+    recursive: bool = False,
+) -> int:
+    """Count files directly inside a directory or recursively."""
+    total = 0
+
+    try:
+        for entry in directory.iterdir():
+            if entry.is_file() and not entry.is_symlink():
+                total += 1
+            elif recursive and entry.is_dir() and not entry.is_symlink():
+                total += count_files(entry, recursive=True)
+    except PermissionError:
+        pass
+
+    return total
+
+
+def show_folders(
+    root: Path,
+    *,
+    tree: bool = False,
+    recursive: bool = False,
+    jsonl: bool = False,
+    output: TextIO = sys.stdout,
+) -> None:
+    """List directories and display their file counts."""
+    root = root.resolve()
+
+    def emit(directory: Path, prefix: str = "") -> None:
+        """Display child directories and their file counts."""
+        try:
+            folders = sorted(
+                (
+                    entry
+                    for entry in directory.iterdir()
+                    if entry.is_dir() and not entry.is_symlink()
+                ),
+                key=lambda entry: entry.name.lower(),
+            )
+        except PermissionError:
+            return
+
+        for index, folder in enumerate(folders):
+            is_last = index == len(folders) - 1
+
+            connector = "└── " if is_last else "├── "
+            next_prefix = prefix + ("    " if is_last else "│   ")
+
+            count = count_files(folder, recursive=recursive)
+
+            if jsonl:
+                record = {
+                    "path": str(folder),
+                    "name": folder.name,
+                    "files": count,
+                }
+                output.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+            elif tree:
+                output.write(
+                    f"{prefix}{connector}{folder.name}/ ({count} files)\n",
+                )
+
+            else:
+                output.write(f"{folder} ({count} files)\n")
+
+            emit(folder, next_prefix)
+
+    if tree and not jsonl:
+        count = count_files(root, recursive=recursive)
+        output.write(f"{root}/ ({count} files)\n")
+
+    emit(root)
+
+
+def main() -> None:
+    """Parse arguments and execute the directory listing."""
+    parser = argparse.ArgumentParser(
+        description="List directories and count their files.",
+    )
+
+    parser.add_argument(
+        "directory",
+        nargs="?",
+        type=Path,
+        default=Path(),
+        help="Root directory (default: current directory).",
+    )
+
+    parser.add_argument(
+        "-t",
+        "--tree",
+        action="store_true",
+        help="Display directories as a tree.",
+    )
+
+    parser.add_argument(
+        "-r",
+        "--recursive",
+        action="store_true",
+        help="Include files from all nested directories.",
+    )
+
+    parser.add_argument(
+        "-j",
+        "--jsonl",
+        action="store_true",
+        help="Output results as JSON Lines.",
+    )
+
+    args = parser.parse_args()
+
+    show_folders(
+        args.directory,
+        tree=args.tree,
+        recursive=args.recursive,
+        jsonl=args.jsonl,
+    )
+
+
+if __name__ == "__main__":
+    main()
